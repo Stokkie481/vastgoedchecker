@@ -18,6 +18,63 @@
     "Urk": 23,
     "Zeewolde": 61
    }
+  },
+  {
+   "slug": "noord-holland",
+   "naam": "Noord-Holland",
+   "n_kandidaat": 7055,
+   "n_gemeenten": 44,
+   "betrouwbaarheid": {
+    "hoog": 3961,
+    "midden": 849,
+    "laag": 2245
+   },
+   "per_gemeente": {
+    "Aalsmeer": 166,
+    "Alkmaar": 114,
+    "Amstelveen": 136,
+    "Amsterdam": 519,
+    "Bergen (NH)": 97,
+    "Beverwijk": 43,
+    "Blaricum": 7,
+    "Bloemendaal": 45,
+    "Castricum": 92,
+    "Den Helder": 114,
+    "Diemen": 32,
+    "Dijk en Waard": 155,
+    "Drechterland": 112,
+    "Edam-Volendam": 44,
+    "Enkhuizen": 15,
+    "Gooise Meren": 62,
+    "Haarlem": 117,
+    "Haarlemmermeer": 296,
+    "Heemskerk": 73,
+    "Heemstede": 23,
+    "Heiloo": 18,
+    "Hilversum": 94,
+    "Hollands Kroon": 174,
+    "Hoorn": 61,
+    "Huizen": 48,
+    "Koggenland": 108,
+    "Landsmeer": 8,
+    "Laren": 40,
+    "Medemblik": 249,
+    "Oostzaan": 9,
+    "Opmeer": 65,
+    "Ouder-Amstel": 20,
+    "Purmerend": 220,
+    "Schagen": 291,
+    "Stede Broec": 21,
+    "Texel": 231,
+    "Uitgeest": 40,
+    "Uithoorn": 50,
+    "Velsen": 348,
+    "Waterland": 2385,
+    "Wijdemeren": 79,
+    "Wormerland": 28,
+    "Zaanstad": 178,
+    "Zandvoort": 28
+   }
   }
  ]
 }
