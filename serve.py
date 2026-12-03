@@ -332,6 +332,16 @@ class H(BaseHTTPRequestHandler):
                                     "provider": RUNTIME.get("eigenaar_provider", "")})
         if p == "/api/comments":
             return self._send(200, _load_comments())
+        # provincie-datasets (lege bouwvlakken, on-demand geladen)
+        mp = re.match(r"^/provincies/([a-z0-9\-]+\.(?:geojson|json))$", p)
+        if mp:
+            f = ROOT / "data" / "provincies" / mp.group(1)
+            if f.is_file():
+                return self._send(200, f.read_bytes(),
+                                  "application/json; charset=utf-8",
+                                  {"Cache-Control": "public, max-age=300",
+                                   "Access-Control-Allow-Origin": "*"})
+            return self._send(404, {"error": "provincie niet gevonden"})
         # overige statics (vendor etc.)
         safe = (STATIC / p.lstrip("/")).resolve()
         if str(safe).startswith(str(STATIC)) and safe.is_file():
