@@ -4,10 +4,17 @@ Deze versie draait op je **eigen pc** en heeft **geen installatie** nodig —
 alleen Python. De **kaart** werkt altijd (tegels via een eigen proxy, geen
 browser-/CORS-gedoe) en je kunt de **⚙️ API-keys** invoeren.
 
+> **Zelf-updatend:** `START-WINDOWS.bat` haalt bij elke start automatisch de
+> nieuwste versie op uit de GitHub-repo `Stokkie481/vastgoedchecker`. Je hoeft
+> dus **nooit meer handmatig uit te pakken** — gewoon starten. Ben je offline,
+> dan gebruikt 'ie de versie die je al hebt. Je `data/comments.json` blijft
+> staan en wordt nooit overschreven.
+
 ## Windows
 1. Python moet geïnstalleerd zijn (dat heb je al).
 2. Dubbelklik **`START-WINDOWS.bat`**.
-3. Je browser opent op **http://localhost:8750**. Klaar.
+3. Hij haalt even de nieuwste versie op en je browser opent op
+   **http://localhost:8750**. Klaar.
 
 > Geen pakketten om te installeren — de server gebruikt alleen onderdelen die
 > standaard in Python zitten. Werkt dus ook op Python 3.15.
