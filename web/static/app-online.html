@@ -691,7 +691,9 @@ function refreshRegios(){const box=byId("f-rbox");if(!box){REGIOS=null;return;}
   REGIOS=(on.length===all.length)?null:new Set(on.map(c=>c.value));}
 function provOpts(){
   let o=`<option value="">${BOUW_BASE?('ingebouwd ('+((BOUW_BASE.summary&&BOUW_BASE.summary.area)||'basis')+')'):'—'}</option>`;
-  (PROV_MANIFEST||[]).forEach(p=>{o+=`<option value="${p.slug}">${p.naam} (${nl(p.n_kandidaat)})</option>`;});
+  const M=PROV_MANIFEST||[];
+  if(M.length>1){const tot=M.reduce((s,p)=>s+(+p.n_kandidaat||0),0);o+=`<option value="__ALL__">⭐ Alle gebieden (${nl(tot)})</option>`;}
+  M.forEach(p=>{o+=`<option value="${p.slug}">${p.naam} (${nl(p.n_kandidaat)})</option>`;});
   return o;}
 async function loadManifest(){
   try{const d=await fetchGeo("manifest.json");PROV_MANIFEST=d.provincies||[];
@@ -705,6 +707,17 @@ async function loadSplits(){
 }
 async function loadProvincie(slug){const note=byId("note");
   if(!slug){if(BOUW_BASE){DATA.bouw=BOUW_BASE;CUR_PROV="";}}
+  else if(slug==="__ALL__"){try{
+    const M=PROV_MANIFEST||[];
+    note.textContent="⏳ alle gebieden laden ("+M.length+" provincies, kan even duren)…";
+    const fcs=await Promise.all(M.map(p=>fetchGeo(p.slug+".geojson")));
+    const feats=[];fcs.forEach(fc=>{(fc.features||[]).forEach(f=>feats.push(f));});
+    const fc={type:"FeatureCollection",features:feats};
+    const per={};let leeg=0;
+    feats.forEach(f=>{const p=f.properties,rg=p.regio||p.gemeente||'?';per[rg]=(per[rg]||0)+1;leeg+=(+p.leeg_m2||0);});
+    DATA.bouw={fc,summary:{area:"Alle gebieden",n_kandidaat:feats.length,totaal_leeg_m2:Math.round(leeg),per_regio:per}};
+    CUR_PROV=slug;
+  }catch(e){note.textContent="⚠ kon niet alle gebieden laden";return;}}
   else{try{note.textContent="⏳ "+slug+" laden…";
     const fc=await fetchGeo(slug+".geojson");
     const per={};let leeg=0;
