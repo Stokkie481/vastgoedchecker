@@ -103,6 +103,9 @@
   #detail .links a.rp{color:#bdf0c6;border-color:#2c5038} #detail .links a.rp:hover{border-color:#4ca96a;color:#e6fff0}
   #detail .links a.ow{color:#c7d8ff;border-color:#2b3a63} #detail .links a.ow:hover{border-color:#5376c4;color:#eaf0ff}
   .favlink.ow{color:#c7d8ff;border-color:#2b3a63}
+  #detail .links a.rs{color:#e8c6f0;border-color:#4a2c52} #detail .links a.rs:hover{border-color:#a05cb4;color:#f6e6fb}
+  .favdossier{font-size:11px;color:#cdd7e3;background:#0d1016;border:1px solid var(--line);border-radius:6px;padding:5px 7px;margin-top:5px;white-space:pre-wrap;max-height:90px;overflow-y:auto}
+  .favdossier .dk{color:#f0c86a;font-weight:600}
   .favbtn{display:block;width:100%;margin:2px 0 8px;background:#1a1407;border:1px solid #5c4a1e;color:#f0c86a;border-radius:7px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer}
   .favbtn:hover{border-color:#d4a53a}
   .favbtn.on{background:#3a2c0c;border-color:#e0b24d;color:#ffe29a}
@@ -295,9 +298,41 @@ function renderFavPanel(){const wrap=byId("fav-list");if(!wrap)return;
       `<div class="links"><button class="favlink" onclick="favGoto('${k}')">📍 Op kaart</button>`+
       `<a class="favlink" target="_blank" rel="noopener" href="${mp}">🗺 Maps</a></div>`+
       `<div class="links"><a class="favlink rp" target="_blank" rel="noopener" href="${rp}">📐 Ruimtelijke plannen</a>`+
-      `<a class="favlink ow" target="_blank" rel="noopener" href="${ow}">⚖ Omgevingsloket</a></div></div>`;}).join('');}
+      `<a class="favlink ow" target="_blank" rel="noopener" href="${ow}">⚖ Omgevingsloket</a></div>`+
+      (f.dossier&&f.dossier.trim()?`<div class="favdossier"><span class="dk">📋 dossier:</span> ${String(f.dossier).replace(/</g,'&lt;')}</div>`:'')+
+      `</div>`;}).join('');}
 function toggleFavPanel(){const p=byId("fav-panel");const show=!p.classList.contains("show");
   if(show)renderFavPanel();p.classList.toggle("show",show);}
+function researchBox(feat){const p=feat.properties;const key=ckey(p);const fav=FAVS[key];
+  const gem=p.regio||p.gemeente||p.woonplaats||'';
+  const best=p.bestemming_naam||p.bestemming||p.categorie||'';
+  const adres=p.adres?(p.adres+(p.woonplaats?(' '+p.woonplaats):'')):'';
+  const base=[gem,adres,best].filter(Boolean).join(' ').trim();
+  const g=q=>`https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  const gnews=q=>`https://news.google.com/search?q=${encodeURIComponent(q)}`;
+  const qMain=`${base} bestemmingsplan ontwikkeling plan`.trim();
+  const qNews=`${gem} ${adres||best} ontwikkeling OR nieuwbouw OR plan OR herontwikkeling`.trim();
+  const qBek=`site:officielebekendmakingen.nl OR site:overheid.nl ${gem} ${adres||best}`.trim();
+  const qPlan=p.planid?`"${p.planid}"`:`${gem} ${best} bestemmingsplan toelichting`.trim();
+  return `<div class="hr"></div><div class="k" style="margin-bottom:3px">🔎 onderzoek — zoek plannen / ontwikkeling</div>`+
+    `<div class="links">`+
+    `<a class="rs" target="_blank" rel="noopener" href="${g(qMain)}">🔎 Google</a>`+
+    `<a class="rs" target="_blank" rel="noopener" href="${gnews(qNews)}">📰 Nieuws</a>`+
+    `<a class="rs" target="_blank" rel="noopener" href="${g(qBek)}">📢 Bekendmakingen</a>`+
+    `<a class="rs" target="_blank" rel="noopener" href="${g(qPlan)}">🏛 Plan</a>`+
+    `</div>`+
+    `<div class="cbox" style="margin-top:8px"><div class="k">📋 dossier <span style="color:#6b7482;font-weight:400">(wordt bewaard bij je favoriet)</span></div>`+
+    `<textarea id="dossier-text" data-key="${key}" placeholder="Bevindingen opslaan: wat is hier bekend? status plan, contact gemeente, link naar nieuws/bekendmaking, eigen notities…">${fav&&fav.dossier?String(fav.dossier).replace(/</g,'&lt;'):''}</textarea>`+
+    `<div class="crow"><button onclick="saveDossier()">💾 Opslaan in dossier</button><span id="dossier-status" class="cstat"></span></div></div>`;}
+async function saveDossier(){
+  if(!SELFEAT)return;const p=SELFEAT.properties;const key=ckey(p);
+  const ta=byId("dossier-text");if(!ta)return;const txt=ta.value;
+  if(!FAVS[key])FAVS[key]=favSnapshot(SELFEAT);   // dossier maken = automatisch favoriet
+  FAVS[key].dossier=txt;
+  lsSaveFavs();beSaveFav(key,FAVS[key],false);
+  const bt=byId("fav-btn");if(bt){bt.classList.add("on");bt.innerHTML='★ Favoriet';}
+  const st=byId("dossier-status");if(st){st.textContent="opgeslagen ✓";setTimeout(()=>{if(st)st.textContent="";},2000);}
+  updateFavCount();apply();}
 function initMap(){
   if(map)return;
   map=new maplibregl.Map({container:"map",style:{version:8,sources:{bg:{type:"raster",tiles:topo.tiles,tileSize:256,attribution:topo.attr}},layers:[{id:"bg",type:"raster",source:"bg"}]},center:[4.47,51.92],zoom:12});
@@ -719,7 +754,7 @@ function select(id,feat){const cfg=CFG[MODE];selId=id;feat=feat||DATA[MODE].fc.f
   const d=byId("detail");d.style.display="block";
   d.innerHTML=`<span class="close" onclick="document.getElementById('detail').style.display='none'">✕</span>`+
     `<button id="fav-btn" class="favbtn${fav?' on':''}" onclick="toggleFav()">${fav?'★ Favoriet':'☆ Maak favoriet'}</button>`+
-    cfg.detail(feat.properties)+locLinks(feat)+commentBox(feat.properties);}
+    cfg.detail(feat.properties)+locLinks(feat)+researchBox(feat)+commentBox(feat.properties);}
 
 function fmtRange(inp){const id=inp.id.slice(2);const sp=byId("v-"+id);if(!sp||inp.type!=="range")return;
   let v=inp.value;
