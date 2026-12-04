@@ -104,6 +104,14 @@
   #detail .links a.ow{color:#c7d8ff;border-color:#2b3a63} #detail .links a.ow:hover{border-color:#5376c4;color:#eaf0ff}
   .favlink.ow{color:#c7d8ff;border-color:#2b3a63}
   #detail .links a.rs{color:#e8c6f0;border-color:#4a2c52} #detail .links a.rs:hover{border-color:#a05cb4;color:#f6e6fb}
+  .aibtn{width:100%;background:#2a1f45;color:#d9c7ff;border:1px solid #5a43a0;border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit;font-weight:600}
+  .aibtn:hover{border-color:#8a6ee0;color:#f1e9ff} .aibtn.busy{opacity:.7;cursor:wait}
+  .aibtn2{background:#1b2230 !important;color:#aebbd0 !important;border:1px solid #333f52 !important;font-weight:400 !important;padding:6px 12px !important}
+  .airesult{margin-top:6px}
+  .aibusy{font-size:12.5px;color:#c6b8ec;padding:6px 2px}
+  .aibox{font-size:12.5px;line-height:1.5;color:#e7ecf3;background:#14101f;border:1px solid #3a2d5e;border-radius:8px;padding:9px 11px;white-space:normal}
+  .aibron{font-size:11px;color:#9fb0c6;margin-top:5px;line-height:1.5} .aibron a{color:#c7d8ff;text-decoration:none} .aibron a:hover{text-decoration:underline}
+  .aierr{font-size:12px;color:#ffcf9e;background:#241a10;border:1px solid #5a4322;border-radius:7px;padding:8px 10px}
   .favdossier{font-size:11px;color:#cdd7e3;background:#0d1016;border:1px solid var(--line);border-radius:6px;padding:5px 7px;margin-top:5px;white-space:pre-wrap;max-height:90px;overflow-y:auto}
   .favdossier .dk{color:#f0c86a;font-weight:600}
   .favbtn{display:block;width:100%;margin:2px 0 8px;background:#1a1407;border:1px solid #5c4a1e;color:#f0c86a;border-radius:7px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -183,6 +191,9 @@
     <input id="s-base" type="text" placeholder="https://… (leeg laten indien n.v.t.)" autocomplete="off"/>
     <label>Eigenaar-API-key</label>
     <input id="s-eig" type="password" placeholder="x-api-key voor de eigenaar-API" autocomplete="off"/>
+    <label>Claude (Anthropic) API-key <span style="color:#6b7482">(voor 🤖 AI-samenvatting per locatie)</span></label>
+    <input id="s-claude" type="password" placeholder="sk-ant-… (van console.anthropic.com)" autocomplete="off"/>
+    <div class="note">Met deze key kan de knop <b>🤖 Haal info op &amp; vat samen</b> in het detailpaneel zelf het web doorzoeken en een samenvatting van die locatie maken. De key blijft <b>alleen</b> in het geheugen van je lokale server. Elke samenvatting kost een klein beetje API-tegoed; het gebeurt alleen als jij op de knop klikt.</div>
     <div class="note">Let op: de <b>BAG</b>-key geeft <b>geen eigenaren</b> — die komen uit BRK/Eigendomsinformatie. Voor eigenaren: gebruik de eigenaar-API hierboven, of laad per pand een Eigendomsinformatie-PDF in (knop in het detailpaneel).</div>
     <div class="ok" id="s-ok" style="display:none">✓ opgeslagen</div>
     <div class="row"><button class="cancel" id="s-cancel">Annuleren</button><button class="save" id="s-save">Opslaan</button></div>
@@ -318,7 +329,10 @@ function researchBox(feat){const p=feat.properties;const key=ckey(p);const fav=F
   const qNews=`${gem} ${adres||best} ontwikkeling OR nieuwbouw OR plan OR herontwikkeling`.trim();
   const qBek=`site:officielebekendmakingen.nl OR site:overheid.nl ${gem} ${adres||best}`.trim();
   const qPlan=p.planid?`"${p.planid}"`:`${gem} ${best} bestemmingsplan toelichting`.trim();
-  return `<div class="hr"></div><div class="k" style="margin-bottom:3px">🔎 onderzoek — zoek plannen / ontwikkeling</div>`+
+  return `<div class="hr"></div><div class="k" style="margin-bottom:3px">🤖 AI-check — laat Claude deze locatie onderzoeken</div>`+
+    `<div class="crow"><button id="ai-btn" class="aibtn" onclick="aiSamenvatting()">🤖 Haal info op &amp; vat samen</button></div>`+
+    `<div id="ai-result" class="airesult"></div>`+
+    `<div class="hr"></div><div class="k" style="margin-bottom:3px">🔎 of zelf zoeken (handmatig)</div>`+
     `<div class="links">`+
     `<a class="rs" target="_blank" rel="noopener" href="${g(qMain)}">🔎 Google</a>`+
     `<a class="rs" target="_blank" rel="noopener" href="${gnews(qNews)}">📰 Nieuws</a>`+
@@ -337,6 +351,54 @@ async function saveDossier(){
   const bt=byId("fav-btn");if(bt){bt.classList.add("on");bt.innerHTML='★ Favoriet';}
   const st=byId("dossier-status");if(st){st.textContent="opgeslagen ✓";setTimeout(()=>{if(st)st.textContent="";},2000);}
   updateFavCount();apply();}
+let LAST_AI="";
+async function aiSamenvatting(){
+  if(!SELFEAT)return;
+  const box=byId("ai-result");const btn=byId("ai-btn");if(!box)return;
+  if(!ONBACKEND){box.innerHTML='<div class="aierr">De AI-check werkt alleen in de <b>lokale app</b> (via START-WINDOWS.bat op je pc), want je API-key staat veilig in de lokale server — niet in deze online-pagina.</div>';return;}
+  const p=SELFEAT.properties;const [lon,lat]=centroid(SELFEAT.geometry);
+  const {rp,ow}=planLinks(lat,lon,p.planid);
+  const opp=p.leeg_m2||p.bouwvlak_m2||p.oppervlakte||p.grootte_m2||p.m2||p.opp||'';
+  const info={
+    titel:(MODE_LABEL[MODE]||MODE),
+    regio:p.regio||p.gemeente||p.woonplaats||'',
+    adres:p.adres?(p.adres+(p.woonplaats?(' '+p.woonplaats):'')):'',
+    bestemming:p.bestemming||'',
+    bestemming_naam:p.bestemming_naam||p.categorie||'',
+    oppervlakte:opp?(nl(opp)+' m²'):'',
+    planid:p.planid||'',
+    lat:lat.toFixed(6),lon:lon.toFixed(6),
+    rp_url:rp,ow_url:ow
+  };
+  if(btn){btn.disabled=true;btn.classList.add("busy");btn.innerHTML='⏳ bezig… (web doorzoeken kan ~20–40s duren)';}
+  box.innerHTML='<div class="aibusy">🤖 Claude zoekt op het web en vat samen…</div>';
+  try{
+    const r=await fetch(location.origin+"/api/samenvatting",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(info)});
+    const d=await r.json();
+    if(d.status==="geen_key"){box.innerHTML='<div class="aierr">Geen Claude API-key ingesteld. Klik op ⚙️ en vul je <b>Claude (Anthropic) API-key</b> in.</div>';}
+    else if(d.status!=="ok"){box.innerHTML='<div class="aierr">Niet gelukt: '+(d.toelichting||d.status||'onbekende fout').replace(/</g,'&lt;')+'</div>';}
+    else{
+      LAST_AI=d.samenvatting;
+      const esc=s=>String(s).replace(/</g,'&lt;');
+      let html='<div class="aibox">'+esc(d.samenvatting).replace(/\n/g,'<br>')+'</div>';
+      if(d.bronnen&&d.bronnen.length){
+        html+='<div class="aibron"><b>bronnen:</b> '+d.bronnen.slice(0,8).map(b=>`<a target="_blank" rel="noopener" href="${b.url}">${esc(b.titel).slice(0,50)}</a>`).join(' · ')+'</div>';
+      }
+      html+='<div class="crow" style="margin-top:6px"><button onclick="aiNaarDossier()">➕ In dossier zetten</button>'+
+            '<button class="aibtn2" onclick="aiSamenvatting()">↻ opnieuw</button>'+
+            (d.model?`<span class="cstat">${esc(d.model)}</span>`:'')+'</div>';
+      box.innerHTML=html;
+    }
+  }catch(e){box.innerHTML='<div class="aierr">Server niet bereikbaar. Draait START-WINDOWS.bat nog?</div>';}
+  if(btn){btn.disabled=false;btn.classList.remove("busy");btn.innerHTML='🤖 Haal info op &amp; vat samen';}
+}
+function aiNaarDossier(){
+  if(!LAST_AI)return;const ta=byId("dossier-text");if(!ta)return;
+  const stamp=new Date().toLocaleString('nl');
+  const blok='🤖 AI-samenvatting ('+stamp+'):\n'+LAST_AI;
+  ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+blok;
+  saveDossier();
+}
 function initMap(){
   if(map)return;
   map=new maplibregl.Map({container:"map",style:{version:8,sources:{bg:{type:"raster",tiles:topo.tiles,tileSize:256,attribution:topo.attr}},layers:[{id:"bg",type:"raster",source:"bg"}]},center:[4.47,51.92],zoom:12});
@@ -880,7 +942,8 @@ async function openSettings(){
   try{const r=await fetch("/api/settings");if(r.ok){const d=await r.json();
     byId("s-prov").value=d.eigenaar_provider||"";byId("s-base").value=d.eigenaar_base||"";
     byId("s-bag").placeholder=d.bag_key_set?"•••• (al ingesteld — leeg laten om te behouden)":"x-api-key voor api.bag.kadaster.nl";
-    byId("s-eig").placeholder=d.eigenaar_key_set?"•••• (al ingesteld)":"x-api-key voor de eigenaar-API";}
+    byId("s-eig").placeholder=d.eigenaar_key_set?"•••• (al ingesteld)":"x-api-key voor de eigenaar-API";
+    if(byId("s-claude"))byId("s-claude").placeholder=d.claude_key_set?"•••• (al ingesteld — leeg laten om te behouden)":"sk-ant-… (van console.anthropic.com)";}
   }catch(e){byId("s-bag").placeholder="(backend niet bereikbaar — start lokaal met uvicorn)";}
   sbg.classList.add("on");
 }
@@ -890,9 +953,10 @@ byId("s-cancel").onclick=closeSettings;
 sbg.onclick=(e)=>{if(e.target===sbg)closeSettings();};
 byId("s-save").onclick=async()=>{
   const body={bag_key:byId("s-bag").value||null,eigenaar_provider:byId("s-prov").value||null,
-    eigenaar_base:byId("s-base").value||null,eigenaar_key:byId("s-eig").value||null};
+    eigenaar_base:byId("s-base").value||null,eigenaar_key:byId("s-eig").value||null,
+    claude_key:(byId("s-claude")&&byId("s-claude").value)||null};
   try{const r=await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if(!r.ok)throw 0;byId("s-ok").style.display="block";byId("s-bag").value="";byId("s-eig").value="";
+    if(!r.ok)throw 0;byId("s-ok").style.display="block";byId("s-bag").value="";byId("s-eig").value="";if(byId("s-claude"))byId("s-claude").value="";
     setTimeout(closeSettings,900);
   }catch(e){byId("s-ok").textContent="⚠ backend niet bereikbaar — dit werkt in de lokale versie (uvicorn).";byId("s-ok").style.display="block";byId("s-ok").style.color="#ffd9a8";}
 };

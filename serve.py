@@ -77,6 +77,18 @@ def http_get(url, headers=None, timeout=25):
         return 0, str(e).encode(), ""
 
 
+def http_post_json(url, headers, payload, timeout=180):
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_CTX) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except Exception as e:  # noqa
+        return 0, str(e).encode()
+
+
 # ---------- pure-python geometrie ----------
 def _ring_contains(x, y, ring):
     inside = False; n = len(ring); j = n - 1
@@ -307,6 +319,100 @@ def parse_eigendom(t):
     return {"object": obj, "monument": monument, "rechten": rechten, "bron": "Kadaster Eigendomsinformatie"}
 
 
+# ---------- AI-samenvatting (Claude API + web search) ----------
+ANTHROPIC_API = "https://api.anthropic.com/v1/messages"
+
+def claude_samenvatting(info):
+    """Haalt via de Claude API (met web search) een beknopte NL-samenvatting op van één locatie.
+    Stuurt UITSLUITEND open locatiegegevens mee — geen persoonlijke gegevens van de gebruiker."""
+    key = RUNTIME.get("claude_key")
+    if not key:
+        return {"status": "geen_key",
+                "toelichting": "Stel eerst je Anthropic/Claude API-key in via ⚙️ Instellingen "
+                               "(key komt alleen in het geheugen van de server, niet op schijf)."}
+    feiten = []
+    for label, val in [
+        ("Type project", info.get("titel")),
+        ("Gemeente/regio", info.get("regio")),
+        ("Adres", info.get("adres")),
+        ("Bestemming (zone)", info.get("bestemming")),
+        ("Bestemmingsomschrijving", info.get("bestemming_naam")),
+        ("Oppervlakte", info.get("oppervlakte")),
+        ("Plan-ID (IMRO)", info.get("planid")),
+        ("Coördinaten (lat,lon)", (f"{info.get('lat')},{info.get('lon')}" if info.get("lat") else None)),
+    ]:
+        if val:
+            feiten.append(f"- {label}: {val}")
+    feitenblok = "\n".join(feiten) or "- (weinig bekende gegevens)"
+    links = []
+    if info.get("rp_url"): links.append(f"Ruimtelijkeplannen: {info['rp_url']}")
+    if info.get("ow_url"): links.append(f"Omgevingsloket: {info['ow_url']}")
+    linkblok = ("\n\nRelevante plan-links:\n" + "\n".join(links)) if links else ""
+
+    prompt = (
+        "Je bent een assistent voor een Nederlandse vastgoedinvesteerder die kansen zoekt "
+        "(splitsen, herontwikkelen, lege bouwkavels, maatschappelijk vastgoed). "
+        "Hieronder staan de bekende OPEN gegevens van één locatie. Zoek op het web naar "
+        "aanvullende, actuele informatie over deze locatie en maak een beknopte samenvatting in het Nederlands.\n\n"
+        f"Bekende gegevens:\n{feitenblok}{linkblok}\n\n"
+        "Behandel, voor zover je iets kunt vinden:\n"
+        "1. Wat staat/stond hier (huidig gebruik of pand)?\n"
+        "2. Wat is planologisch toegestaan (bestemming) en zijn er plannen of wijzigingen?\n"
+        "3. Recent nieuws, bekendmakingen, te koop/te huur, ontwikkelingen.\n"
+        "4. Kansen en aandachtspunten voor een investeerder (splitsbaarheid, transformatie, risico's).\n\n"
+        "Schrijf 4–8 korte zinnen of bullets. Wees eerlijk als er weinig te vinden is — verzin niets. "
+        "Noem bij concrete feiten kort de bron."
+    )
+    headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
+    messages = [{"role": "user", "content": prompt}]
+    stukken, bronnen = [], []
+    model = None; tok_in = 0; tok_out = 0
+    for _ in range(4):  # pause_turn-continuaties tijdens web search afhandelen
+        payload = {
+            "model": RUNTIME.get("claude_model") or "claude-opus-5-5",
+            "max_tokens": 3000,
+            "output_config": {"effort": "low"},
+            "tools": [{"type": "web_search_20260209", "name": "web_search", "max_uses": 5}],
+            "messages": messages,
+        }
+        st, body = http_post_json(ANTHROPIC_API, headers, payload, timeout=180)
+        if st in (401, 403):
+            return {"status": "geen_toegang",
+                    "toelichting": f"API-key ongeldig of geen toegang (HTTP {st})."}
+        if st == 0:
+            return {"status": "fout",
+                    "toelichting": "Geen verbinding met api.anthropic.com: " + body.decode("utf-8", "replace")[:200]}
+        if st != 200:
+            return {"status": "fout", "http": st, "toelichting": body.decode("utf-8", "replace")[:300]}
+        try:
+            resp = json.loads(body)
+        except Exception:
+            return {"status": "fout", "toelichting": "geen JSON van API"}
+        model = resp.get("model")
+        u = resp.get("usage") or {}
+        tok_in += u.get("input_tokens") or 0; tok_out += u.get("output_tokens") or 0
+        content = resp.get("content", []) or []
+        for blk in content:
+            if blk.get("type") == "text":
+                stukken.append(blk.get("text", ""))
+                for c in (blk.get("citations") or []):
+                    url = c.get("url")
+                    if url and url not in [b["url"] for b in bronnen]:
+                        bronnen.append({"url": url, "titel": c.get("title") or url})
+        sr = resp.get("stop_reason")
+        if sr == "pause_turn":
+            messages.append({"role": "assistant", "content": content})
+            continue
+        if sr == "refusal":
+            return {"status": "geweigerd", "toelichting": "De AI heeft deze vraag geweigerd."}
+        break
+    tekst = "".join(stukken).strip()
+    if not tekst:
+        return {"status": "leeg", "toelichting": "Geen samenvatting ontvangen."}
+    return {"status": "ok", "samenvatting": tekst, "bronnen": bronnen, "model": model,
+            "tokens": {"in": tok_in, "out": tok_out}}
+
+
 # ---------- HTTP-handler ----------
 class H(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype="application/json", extra=None):
@@ -340,7 +446,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"eigenaar_provider": RUNTIME.get("eigenaar_provider", ""),
                                     "eigenaar_base": RUNTIME.get("eigenaar_base", ""),
                                     "eigenaar_key_set": bool(RUNTIME.get("eigenaar_key")),
-                                    "bag_key_set": bool(RUNTIME.get("bag_key"))})
+                                    "bag_key_set": bool(RUNTIME.get("bag_key")),
+                                    "claude_key_set": bool(RUNTIME.get("claude_key")),
+                                    "claude_model": RUNTIME.get("claude_model", "")})
         if p == "/api/kadaster/status":
             return self._send(200, {"eigenaar_api": bool(RUNTIME.get("eigenaar_provider")),
                                     "provider": RUNTIME.get("eigenaar_provider", "")})
@@ -415,6 +523,13 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, ophalen(float(d["lon"]), float(d["lat"]), d.get("adres")))
             except Exception as e:  # noqa
                 return self._send(500, {"error": str(e)})
+        if p == "/api/samenvatting":
+            try: d = json.loads(raw or b"{}")
+            except Exception: return self._send(400, {"error": "bad json"})
+            try:
+                return self._send(200, claude_samenvatting(d))
+            except Exception as e:  # noqa
+                return self._send(500, {"status": "fout", "toelichting": str(e)})
         if p == "/api/kadaster/pdf":
             if raw[:5] != b"%PDF-":
                 return self._send(400, {"fout": "geen PDF"})
