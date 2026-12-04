@@ -101,6 +101,8 @@
   #detail .links a:hover{border-color:#4a7fb5;color:#eaf3ff}
   #detail .links a.kad{color:#ffd9a8} #detail .links a.kad:hover{border-color:#c98a3a}
   #detail .links a.rp{color:#bdf0c6;border-color:#2c5038} #detail .links a.rp:hover{border-color:#4ca96a;color:#e6fff0}
+  #detail .links a.ow{color:#c7d8ff;border-color:#2b3a63} #detail .links a.ow:hover{border-color:#5376c4;color:#eaf0ff}
+  .favlink.ow{color:#c7d8ff;border-color:#2b3a63}
   .favbtn{display:block;width:100%;margin:2px 0 8px;background:#1a1407;border:1px solid #5c4a1e;color:#f0c86a;border-radius:7px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer}
   .favbtn:hover{border-color:#d4a53a}
   .favbtn.on{background:#3a2c0c;border-color:#e0b24d;color:#ffe29a}
@@ -278,15 +280,15 @@ function renderFavPanel(){const wrap=byId("fav-list");if(!wrap)return;
   // sorteer nieuwste eerst
   keys.sort((a,b)=>String(FAVS[b].ts||'').localeCompare(String(FAVS[a].ts||'')));
   wrap.innerHTML=keys.map(k=>{const f=FAVS[k];
-    const [rx,ry]=wgs2rd(f.lat,f.lon);
-    const rp=`https://www.ruimtelijkeplannen.nl/?${f.planid?('planidn='+encodeURIComponent(f.planid)+'&'):''}x=${rx}&y=${ry}`;
+    const {rp,ow}=planLinks(f.lat,f.lon,f.planid);
     const mp=`https://www.google.com/maps/@${f.lat},${f.lon},19z/data=!3m1!1e3`;
     return `<div class="favrow"><div class="favhd"><span class="favmode">${MODE_LABEL[f.mode]||f.mode}</span><button class="favdel" title="verwijderen" onclick="delFav('${k}')">🗑</button></div>`+
       `<div class="favttl">${(f.titel||'?')}</div>`+
       `<div class="favmeta">${f.regio?(f.regio+' · '):''}${f.meta||''}</div>`+
       `<div class="links"><button class="favlink" onclick="favGoto('${k}')">📍 Op kaart</button>`+
-      `<a class="favlink" target="_blank" rel="noopener" href="${mp}">🗺 Maps</a>`+
-      `<a class="favlink rp" target="_blank" rel="noopener" href="${rp}">📐 Ruimtelijke plannen</a></div></div>`;}).join('');}
+      `<a class="favlink" target="_blank" rel="noopener" href="${mp}">🗺 Maps</a></div>`+
+      `<div class="links"><a class="favlink rp" target="_blank" rel="noopener" href="${rp}">📐 Ruimtelijke plannen</a>`+
+      `<a class="favlink ow" target="_blank" rel="noopener" href="${ow}">⚖ Omgevingsloket</a></div></div>`;}).join('');}
 function toggleFavPanel(){const p=byId("fav-panel");const show=!p.classList.contains("show");
   if(show)renderFavPanel();p.classList.toggle("show",show);}
 function initMap(){
@@ -306,6 +308,9 @@ function wgs2rd(lat,lon){ // benadering Schreutelkamp & Strang van Hees (~cm nau
   R.forEach(([p,q,c])=>x+=c*Math.pow(dphi,p)*Math.pow(dlam,q));
   S.forEach(([p,q,c])=>y+=c*Math.pow(dphi,p)*Math.pow(dlam,q));
   return[Math.round(x),Math.round(y)];}
+function planLinks(lat,lon,planid){const [rx,ry]=wgs2rd(lat,lon);
+  return {rp:`https://www.ruimtelijkeplannen.nl/?${planid?('planidn='+encodeURIComponent(planid)+'&'):''}x=${rx}&y=${ry}`,
+          ow:`https://omgevingswet.overheid.nl/regels-op-de-kaart/viewer/documenten/gemeente?regelsandere=regels&locatie-stelsel=RD&locatie-x=${rx}&locatie-y=${ry}`};}
 function locLinks(feat){
   const [lon,lat]=centroid(feat.geometry);const p=feat.properties;
   const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`;
@@ -314,15 +319,16 @@ function locLinks(feat){
   const sv=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`;
   const mp=`https://www.google.com/maps/search/?api=1&query=${q}`;
   const kad=`https://www.kadaster.nl/-/kadastraal-bericht-eigendom`;
-  const [rx,ry]=wgs2rd(lat,lon);
-  const rp=`https://www.ruimtelijkeplannen.nl/?${p.planid?('planidn='+encodeURIComponent(p.planid)+'&'):''}x=${rx}&y=${ry}`;
+  const {rp,ow}=planLinks(lat,lon,p.planid);
   return `<div class="hr"></div><div class="k" style="margin-bottom:2px">bekijk locatie</div>`+
     `<div class="links">`+
     `<a target="_blank" rel="noopener" href="${sat}">📍 Satelliet</a>`+
     `<a target="_blank" rel="noopener" href="${sv}">👁 Street View</a>`+
     `<a target="_blank" rel="noopener" href="${mp}">🗺 Maps</a>`+
     `</div>`+
-    `<div class="links"><a class="rp" target="_blank" rel="noopener" href="${rp}">📐 Open plan op Ruimtelijkeplannen.nl</a></div>`+
+    `<div class="k" style="margin:6px 0 2px">plan / regels op deze locatie</div>`+
+    `<div class="links"><a class="rp" target="_blank" rel="noopener" href="${rp}">📐 Ruimtelijke plannen</a>`+
+    `<a class="ow" target="_blank" rel="noopener" href="${ow}">⚖ Omgevingsloket</a></div>`+
     `<div class="links"><a class="kad" target="_blank" rel="noopener" href="${kad}">🧾 Eigenaar opvragen bij Kadaster</a></div>`+
     `<div class="hr"></div><div class="k" style="margin-bottom:3px">gegevens ophalen (live)</div>`+
     `<button class="srcbtn ophaal" onclick="ophalenGegevens()">📥 Ophalen gegevens</button>`+
