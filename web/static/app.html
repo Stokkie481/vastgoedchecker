@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vastgoedchecker</title>
+<style>/*MAPLIBRE_CSS*/</style>
+<style>
+  :root{--bg:#0f1116;--panel:#171a21;--line:#272c36;--txt:#e7ebf2;--mut:#9aa4b2;--sp:#36c58e;--bw:#f0973a;--mt:#6aa3f0;
+        --ja:#36c58e;--amber:#e0b24d;--rood:#e0666b;--grijs:#8a94a2}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  #bar{height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#11141a;border-bottom:1px solid var(--line);position:relative;z-index:5}
+  #bar .title{font-size:14px;font-weight:600;margin-right:10px}
+  #bar button{background:#171a21;color:#cfd6e0;border:1px solid var(--line);border-radius:7px;padding:7px 14px;font-size:13px;cursor:pointer}
+  #bar button.on{background:#2b303b;border-color:#3a414f;color:#fff;font-weight:600}
+  #bar button#t-splits.on{background:var(--sp);border-color:var(--sp);color:#06281d}
+  #bar button#t-bouw.on{background:var(--bw);border-color:var(--bw);color:#2a1800}
+  #bar button#t-maat.on{background:var(--mt);border-color:var(--mt);color:#06162e}
+  #bar .note{margin-left:auto;color:#6b7482;font-size:11px;max-width:48%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #main{position:absolute;top:46px;left:0;right:0;bottom:0;display:flex}
+  /* overzicht */
+  #over{position:absolute;inset:0;overflow:auto;padding:20px;background:var(--bg);z-index:4;display:none}
+  #over.show{display:block}
+  .wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .col.sp{border-top:3px solid var(--sp)} .col.bw{border-top:3px solid var(--bw)} .col.mt{border-top:3px solid var(--mt)}
+  .col h2{margin:0 0 2px;font-size:16px}
+  .col .area{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .kpi{flex:1;min-width:90px;background:#11141a;border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .kpi b{display:block;font-size:20px} .kpi span{color:var(--mut);font-size:11px}
+  .sp .kpi.hi b{color:var(--sp)} .bw .kpi.hi b{color:var(--bw)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;color:var(--mut);font-weight:500;padding:5px 6px;border-bottom:1px solid var(--line)}
+  td{padding:5px 6px;border-bottom:1px solid #20242e}
+  tbody tr{cursor:pointer} tbody tr:hover{background:#1d222b}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .dotc{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+  .tag{font-size:9.5px;background:#3a2c14;color:#f0c58a;border-radius:8px;padding:0 5px;margin-left:4px}
+  .open{margin-top:12px}
+  .open button{background:#11141a;color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer}
+  .sp .open button:hover{border-color:var(--sp);color:var(--sp)} .bw .open button:hover{border-color:var(--bw);color:var(--bw)}
+  .dso{margin-top:12px;padding:8px 10px;background:#0e2a22;border:1px solid #1d4a3a;border-radius:8px;font-size:11.5px;line-height:1.45;color:#aee7cd}
+  .hint{max-width:1180px;margin:14px auto 0;color:#6b7482;font-size:11px;line-height:1.5}
+  /* kaart + sidebar */
+  #side{width:360px;flex:0 0 360px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  #map{flex:1;position:relative}
+  .sub{color:var(--mut);font-size:11.5px;padding:10px 16px;line-height:1.45;border-bottom:1px solid var(--line)}
+  .stat{display:flex;gap:10px;padding:12px 16px 4px}
+  .card2{flex:1;background:#11141a;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .card2 b{display:block;font-size:18px} .card2 span{color:var(--mut);font-size:11px}
+  .ctrl{padding:4px 16px 10px}
+  .ctrl label{display:block;font-size:12px;color:var(--mut);margin:7px 0 3px}
+  .ctrl input[type=range]{width:100%}
+  .chk{display:flex;align-items:center;gap:7px;font-size:12px;margin:8px 0 2px;cursor:pointer}
+  .catctl{display:flex;gap:6px;margin:4px 0 6px}
+  .catctl button{flex:1;background:#13233a;color:#9ec3f5;border:1px solid #26405f;border-radius:6px;padding:4px 6px;font-size:11px;cursor:pointer}
+  .catchips{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+  .catchip{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;padding:2px 0}
+  .catchip b{margin-left:auto;color:var(--mut);font-weight:600}
+  .seg{display:flex;gap:6px;margin:4px 0}
+  .seg button{flex:1;background:#11141a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px;font-size:11px;cursor:pointer}
+  .seg button.on{background:#2b303b;border-color:#3a414f;font-weight:600}
+  .exp{display:flex;gap:6px;padding:8px 16px;border-top:1px solid var(--line)}
+  .exp button{flex:1;background:#11141a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:12px;cursor:pointer}
+  .segrow{padding:8px 16px 4px}
+  details.fbox{border-bottom:1px solid var(--line)}
+  details.fbox>summary{cursor:pointer;list-style:none;padding:9px 16px;font-size:12px;font-weight:600;color:var(--txt);background:#11141a;user-select:none}
+  details.fbox>summary::-webkit-details-marker{display:none}
+  details.fbox>summary::before{content:"\25B8  ";color:var(--mut)}
+  details.fbox[open]>summary::before{content:"\25BE  "}
+  .fwrap{max-height:48vh;overflow:auto}
+  .fwrap .sub{border-bottom:1px solid var(--line)}
+  #list{flex:1;overflow:auto;border-top:1px solid var(--line);min-height:120px}
+  .item{padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:hover,.item.sel{background:#1d222b}
+  .item b{font-size:13px} .item .m{color:var(--mut);font-size:11px;margin-top:2px}
+  .pill{display:inline-block;border-radius:10px;padding:1px 7px;font-size:10px;margin-left:6px}
+  #detail{position:absolute;top:10px;right:10px;width:300px;background:rgba(17,20,26,.97);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:none;font-size:12.5px;max-height:calc(100% - 20px);overflow:auto;z-index:3}
+  #detail h3{margin:0 0 6px;font-size:14px} #detail .k{color:var(--mut)}
+  #detail div{margin:3px 0} #detail .close{position:absolute;top:8px;right:10px;cursor:pointer;color:var(--mut)}
+  #detail .verdict{margin:8px 0;padding:7px 9px;border-radius:7px;font-weight:600;line-height:1.35}
+  .cbox{margin-top:6px} .cbox textarea{width:100%;box-sizing:border-box;min-height:62px;margin-top:5px;
+    background:#0e1512;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:inherit;resize:vertical}
+  .cbox .crow{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .cbox button{background:#143a2c;color:#7fe3bd;border:1px solid #1f5b45;border-radius:7px;padding:6px 14px;cursor:pointer;font:inherit}
+  .cbox .cstat{color:#7fe3bd;font-size:12px}
+  #detail .hr{border-top:1px solid var(--line);margin:8px 0 4px}
+  #detail .links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+  #detail .links a{flex:1 1 auto;text-align:center;text-decoration:none;background:#11141a;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:11.5px;color:#cfe3ff;white-space:nowrap}
+  #detail .links a:hover{border-color:#4a7fb5;color:#eaf3ff}
+  #detail .links a.kad{color:#ffd9a8} #detail .links a.kad:hover{border-color:#c98a3a}
+  #detail .srcbtn{width:100%;margin-top:7px;background:#102a1f;border:1px solid #1d4a3a;color:#aee7cd;border-radius:7px;padding:8px;font-size:12px;cursor:pointer}
+  #detail .srcbtn:hover{border-color:#36c58e} #detail .srcout{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.5}
+  #detail .ophaal-res{margin-top:6px}
+  #detail .orow{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:2px 0;border-bottom:1px dotted #20242e}
+  #detail .orow span{color:var(--mut)} #detail .orow b{color:#eaf3ff;text-align:right}
+  #detail .orow.sub{padding-left:10px} #detail .orow.sub span{font-size:11px}
+  #detail .ophaal-warn{font-size:11.5px;color:#ffd9a8;background:#241a10;border:1px solid #3a2a16;border-radius:6px;padding:7px 8px;line-height:1.45}
+  #detail .ophaal-warn code{background:#11141a;padding:1px 4px;border-radius:3px;color:#cfe3ff}
+  .regios{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+  .rchip{font-size:11.5px;background:#1a1d25;border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--mut);cursor:pointer}
+  .rchip:hover{border-color:#f0973a;color:#f0c58a} .rchip b{color:#eaf3ff}
+  #filters select{width:100%;margin-top:3px;background:#11141a;border:1px solid var(--line);color:#eaf3ff;border-radius:6px;padding:5px 6px;font-size:12px}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9999}
+  .modal-bg.on{display:flex}
+  .modal{background:#141821;border:1px solid var(--line);border-radius:12px;padding:20px;width:min(480px,92vw);max-height:90vh;overflow:auto}
+  .modal h3{margin:0 0 4px} .modal p{color:var(--mut);font-size:12px;line-height:1.5;margin:4px 0 12px}
+  .modal label{display:block;font-size:12px;color:#cfe3ff;margin:10px 0 3px}
+  .modal input,.modal select{width:100%;background:#0d1016;border:1px solid var(--line);color:#eaf3ff;border-radius:7px;padding:8px;font-size:12.5px;box-sizing:border-box}
+  .modal .row{display:flex;gap:8px;margin-top:16px} .modal button{flex:1;border-radius:7px;padding:9px;font-size:12.5px;cursor:pointer;border:1px solid var(--line)}
+  .modal .save{background:#102a1f;border-color:#1d4a3a;color:#aee7cd} .modal .save:hover{border-color:#36c58e}
+  .modal .cancel{background:#1a1d25;color:var(--mut)}
+  .modal .note{font-size:11px;color:#ffd9a8;background:#241a10;border:1px solid #3a2a16;border-radius:7px;padding:8px;margin-top:12px;line-height:1.45}
+  .gear{cursor:pointer;opacity:.8} .gear:hover{opacity:1}
+  .modal .ok{color:#7fe3bd;font-size:12px;margin-top:10px}
+  .legend{position:absolute;bottom:12px;left:12px;background:rgba(17,20,26,.92);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.7;z-index:2}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="title">Vastgoedchecker</span>
+  <button id="t-over" class="on">▦ Overzicht</button>
+  <button id="t-splits">🏠 Splitsbare panden</button>
+  <button id="t-bouw">🧱 Lege bouwvlakken</button>
+  <button id="t-maat">🏥 Maatschappelijk</button>
+  <span class="note" id="note"></span>
+  <span class="gear" id="open-settings" title="API-keys / instellingen" style="margin-left:auto;font-size:17px">⚙️</span>
+</div>
+<div class="modal-bg" id="settings-bg">
+  <div class="modal">
+    <h3>API-keys &amp; instellingen</h3>
+    <p>Sleutels worden alleen naar je <b>eigen lokale backend</b> gestuurd en daar in het geheugen bewaard (niet op schijf, nooit in de pagina of online). Laat leeg om niets te wijzigen.</p>
+    <label>BAG API-key <span style="color:#6b7482">(gebouwen/adressen — voor nauwkeurige voordeuren/eenheden)</span></label>
+    <input id="s-bag" type="password" placeholder="x-api-key voor api.bag.kadaster.nl" autocomplete="off"/>
+    <label>Eigenaar-API <span style="color:#6b7482">(BRK/Eigendomsinformatie — optioneel)</span></label>
+    <select id="s-prov">
+      <option value="">geen / nog niet</option>
+      <option value="objectinformatie">Objectinformatie API</option>
+      <option value="contractloos">Contractloos API</option>
+      <option value="custom">custom</option>
+    </select>
+    <label>Eigenaar-API basis-URL <span style="color:#6b7482">(bij custom)</span></label>
+    <input id="s-base" type="text" placeholder="https://… (leeg laten indien n.v.t.)" autocomplete="off"/>
+    <label>Eigenaar-API-key</label>
+    <input id="s-eig" type="password" placeholder="x-api-key voor de eigenaar-API" autocomplete="off"/>
+    <div class="note">Let op: de <b>BAG</b>-key geeft <b>geen eigenaren</b> — die komen uit BRK/Eigendomsinformatie. Voor eigenaren: gebruik de eigenaar-API hierboven, of laad per pand een Eigendomsinformatie-PDF in (knop in het detailpaneel).</div>
+    <div class="ok" id="s-ok" style="display:none">✓ opgeslagen</div>
+    <div class="row"><button class="cancel" id="s-cancel">Annuleren</button><button class="save" id="s-save">Opslaan</button></div>
+  </div>
+</div>
+<div id="over" class="show"></div>
+<div id="main">
+  <div id="side">
+    <div class="stat"><div class="card2"><b id="s1">–</b><span id="s1l"></span></div><div class="card2"><b id="s2">–</b><span id="s2l"></span></div></div>
+    <div class="segrow"><div class="seg"><button id="bg-topo" class="on">Topografie</button><button id="bg-lucht">Luchtfoto</button></div></div>
+    <details class="fbox" id="fbox">
+      <summary>⚙ Filters &amp; uitleg</summary>
+      <div class="fwrap">
+        <div class="sub" id="sub"></div>
+        <div class="ctrl"><div id="filters"></div></div>
+      </div>
+    </details>
+    <div class="exp"><button id="exp-geojson">Export GeoJSON</button><button id="exp-csv">Export CSV</button></div>
+    <div id="list"></div>
+  </div>
+  <div id="map"><div id="detail"></div><div class="legend" id="legend"></div></div>
+</div>
+<script>/*MAPLIBRE_JS*/</script>
+<script>
+const DATA=window.__DATA__||{};
+// Draait de pagina op een lokale backend? Dan tegels via de same-origin proxy
+// (geen CORS/extensie-gedoe). Anders rechtstreeks bij PDOK (file:// / online).
+const ONBACKEND=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const topo={tiles:[ONBACKEND?location.origin+"/tiles/brt/{z}/{x}/{y}.png":"https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png"],attr:"&copy; PDOK BRT"};
+const lucht={tiles:[ONBACKEND?location.origin+"/tiles/ortho/{z}/{x}/{y}.jpeg":"https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg"],attr:"&copy; PDOK Luchtfoto"};
+/* on-demand provincie-datasets (lege bouwvlakken) — lokaal via serve.py of van GitHub raw */
+const RAWPROV="https://raw.githubusercontent.com/Stokkie481/vastgoedchecker/main/data/provincies/";
+// probeer eerst de lokale server (als die de data heeft), val terug op GitHub raw
+async function fetchGeo(name){
+  const urls=[];
+  if(ONBACKEND)urls.push(location.origin+"/provincies/"+name);
+  urls.push(RAWPROV+name);
+  let err;
+  for(const u of urls){try{const r=await fetch(u);if(r.ok)return await r.json();err=r.status;}catch(e){err=e;}}
+  throw new Error("laden mislukt: "+name+" ("+err+")");
+}
+let PROV_MANIFEST=null, BOUW_BASE=null, CUR_PROV="";
+let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null;
+function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
+async function loadComments(){
+  if(ONBACKEND){try{const r=await fetch(location.origin+"/api/comments");if(r.ok)COMMENTS=await r.json();return;}catch(e){}}
+  try{COMMENTS=JSON.parse(localStorage.getItem("vc_comments")||"{}");}catch(e){COMMENTS={};}
+}
+async function saveComment(){
+  const ta=byId("c-text");if(!ta)return;const key=ta.dataset.key;const txt=ta.value.trim();
+  const adres=ta.dataset.adres||"";
+  if(txt)COMMENTS[key]={tekst:txt,adres:adres,mode:MODE,ts:new Date().toISOString()};
+  else delete COMMENTS[key];
+  if(ONBACKEND){try{await fetch(location.origin+"/api/comments",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({key,tekst:txt,adres,mode:MODE})});}catch(e){}}
+  else localStorage.setItem("vc_comments",JSON.stringify(COMMENTS));
+  const st=byId("c-status");if(st){st.textContent=txt?"opgeslagen ✓":"verwijderd";setTimeout(()=>{if(st)st.textContent="";},2000);}
+  apply();}
+function commentBox(p){const key=ckey(p);const ex=COMMENTS[key];const adres=(p.adres||p.bestemming||"")+"";
+  return `<div class="hr"></div><div class="cbox"><div class="k">💬 jouw opmerking / fout</div>`+
+    `<textarea id="c-text" data-key="${key}" data-adres="${adres.replace(/"/g,'&quot;')}" placeholder="Wat klopt niet / waar op letten? (bv. 'is begraafplaats', 'erf al bebouwd', 'wordt al gebouwd')">${ex?String(ex.tekst).replace(/</g,'&lt;'):''}</textarea>`+
+    `<div class="crow"><button onclick="saveComment()">Opslaan</button><span id="c-status" class="cstat"></span></div></div>`;}
+function initMap(){
+  if(map)return;
+  map=new maplibregl.Map({container:"map",style:{version:8,sources:{bg:{type:"raster",tiles:topo.tiles,tileSize:256,attribution:topo.attr}},layers:[{id:"bg",type:"raster",source:"bg"}]},center:[4.47,51.92],zoom:12});
+  map.addControl(new maplibregl.NavigationControl(),"top-right");
+  map.addControl(new maplibregl.ScaleControl());
+  map.on("load",()=>{mapReady=true; if(MODE!=="over")loadLayer(MODE);});
+}
+function nl(n){return n==null?'–':Number(n).toLocaleString('nl');}
+function centroid(geom){let x=0,y=0,n=0;const w=c=>{if(typeof c[0]==='number'){x+=c[0];y+=c[1];n++;}else c.forEach(w)};w(geom.coordinates);return[x/n,y/n];}
+function locLinks(feat){
+  const [lon,lat]=centroid(feat.geometry);const p=feat.properties;
+  const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const q=p.adres?encodeURIComponent(p.adres+(p.woonplaats?(', '+p.woonplaats):'')+', Nederland'):ll;
+  const sat=`https://www.google.com/maps/@${lat},${lon},19z/data=!3m1!1e3`;
+  const sv=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`;
+  const mp=`https://www.google.com/maps/search/?api=1&query=${q}`;
+  const kad=`https://www.kadaster.nl/-/kadastraal-bericht-eigendom`;
+  return `<div class="hr"></div><div class="k" style="margin-bottom:2px">bekijk locatie</div>`+
+    `<div class="links">`+
+    `<a target="_blank" rel="noopener" href="${sat}">📍 Satelliet</a>`+
+    `<a target="_blank" rel="noopener" href="${sv}">👁 Street View</a>`+
+    `<a target="_blank" rel="noopener" href="${mp}">🗺 Maps</a>`+
+    `</div>`+
+    `<div class="links"><a class="kad" target="_blank" rel="noopener" href="${kad}">🧾 Eigenaar opvragen bij Kadaster</a></div>`+
+    `<div class="hr"></div><div class="k" style="margin-bottom:3px">gegevens ophalen (live)</div>`+
+    `<button class="srcbtn ophaal" onclick="ophalenGegevens()">📥 Ophalen gegevens</button>`+
+    `<div id="ophaal" class="ophaal-res"></div>`+
+    `<label class="srcbtn" style="display:block;text-align:center;background:#0d1016;border-color:#2a3550;color:#cfe3ff">📄 Eigendomsinformatie-PDF inladen<input type="file" accept="application/pdf" style="display:none" onchange="inladenPDF(this)"></label>`+
+    `<div id="eigendom" class="ophaal-res"></div>`+
+    `<div class="k" style="font-size:10.5px;margin-top:3px">coördinaten ${ll}</div>`;
+}
+let SELLOC=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+async function ophalenGegevens(){
+  const box=document.getElementById("ophaal"); if(!box||!SELLOC)return;
+  box.innerHTML='<div class="k">bezig met ophalen…</div>';
+  try{
+    const r=await fetch("/api/ophalen",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(SELLOC)});
+    if(!r.ok)throw new Error("http "+r.status);
+    const d=await r.json();
+    box.innerHTML=renderOphaal(d);
+  }catch(e){
+    box.innerHTML='<div class="ophaal-warn">Live ophalen werkt alleen in de <b>lokale/backend-versie</b> '+
+      '(start met <code>uvicorn src.app:app</code>). In deze online versie kan dat niet — gebruik de '+
+      'Kadaster-knop hierboven, of de open gegevens staan al in de kaart.</div>';
+  }
+}
+async function inladenPDF(inp){
+  const box=byId("eigendom");const f=inp.files&&inp.files[0];if(!f||!box)return;
+  box.innerHTML='<div class="k">PDF verwerken…</div>';
+  try{
+    const buf=await f.arrayBuffer();
+    const r=await fetch("/api/kadaster/pdf",{method:"POST",headers:{"Content-Type":"application/pdf"},body:buf});
+    if(!r.ok)throw new Error("http "+r.status);
+    box.innerHTML=renderEigendom(await r.json());
+  }catch(e){
+    box.innerHTML='<div class="ophaal-warn">PDF inlezen lukt alleen in de <b>lokale/backend-versie</b> (uvicorn). '+esc(String(e.message||e))+'</div>';
+  }
+  inp.value="";
+}
+function renderEigendom(d){
+  if(d.fout)return `<div class="ophaal-warn">Kon PDF niet lezen: ${esc(d.fout)}</div>`;
+  const o=d.object||{},m=d.monument||{},r=d.rechten||[];
+  let h='<div class="k" style="margin:2px 0">Kadaster eigendomsinformatie</div>';
+  if(o.adres)h+=`<div class="orow"><span>object</span><b>${esc(o.aanduiding||'')}</b></div>`+
+    `<div class="orow"><span>adres</span><b>${esc(o.adres)}</b></div>`;
+  if(o.koopsom_eur)h+=`<div class="orow"><span>koopsom / jaar</span><b>€ ${nl(o.koopsom_eur)}${o.koopjaar?(' · '+o.koopjaar):''}</b></div>`;
+  if(o.grootte_m2)h+=`<div class="orow"><span>kadastrale grootte</span><b>${nl(o.grootte_m2)} m²</b></div>`;
+  if(m.rijksmonument)h+=`<div class="orow"><span>monument</span><b>🏛 rijksmonument</b></div>`;
+  if(r.length){h+=`<div class="hr"></div><div class="k" style="margin:2px 0">rechthebbenden</div>`;
+    r.forEach(e=>{h+=`<div class="orow"><span>${esc(e.recht||'eigendom')}${e.aandeel?(' '+esc(e.aandeel)):''}</span><b>${esc(e.naam)}</b></div>`+
+      (e.adres?`<div class="orow sub"><span>adres</span><b>${esc(e.adres)}</b></div>`:'')+
+      (e.kvk?`<div class="orow sub"><span>KvK</span><b>${esc(e.kvk)}</b></div>`:'');});
+  } else h+=`<div class="ophaal-warn">Geen rechthebbende herkend — controleer of dit een Eigendomsinformatie-PDF is.</div>`;
+  h+=`<div class="k" style="font-size:10.5px;margin-top:4px">lokaal verwerkt · niet opgeslagen</div>`;
+  return h;
+}
+function renderOphaal(d){
+  let h='';
+  const bag=d.bag||{}, pand=bag.pand, perc=d.perceel, eig=d.eigenaar||{};
+  if(pand)h+=`<div class="orow"><span>BAG-pand</span><b>${esc(pand.id||'')}</b></div>`+
+    `<div class="orow"><span>bouwjaar</span><b>${esc(pand.bouwjaar||'–')}</b></div>`+
+    `<div class="orow"><span>status</span><b>${esc(pand.status||'')}</b></div>`;
+  if(bag.aantal_verblijfsobjecten!=null){
+    h+=`<div class="orow"><span>verblijfsobjecten</span><b>${bag.aantal_verblijfsobjecten}</b></div>`;
+    (bag.verblijfsobjecten||[]).slice(0,8).forEach(v=>h+=
+      `<div class="orow sub"><span>${esc(v.gebruiksdoel||'')}</span><b>${nl(v.oppervlakte)} m²</b></div>`);
+  }
+  const bo=d.bag_officieel;
+  if(bo&&bo.status==="ok"){
+    h+=`<div class="hr"></div><div class="orow"><span>🚪 voordeuren/adressen (BAG)</span><b>${bo.aantal_adressen}</b></div>`;
+    (bo.adressen||[]).slice(0,12).forEach(a=>h+=`<div class="orow sub"><span>${esc(a.adres||'')}</span><b>${esc(a.postcode||'')}</b></div>`);
+  } else if(bo&&bo.status==="geen_toegang"){
+    h+=`<div class="ophaal-warn">BAG-key gaf geen toegang (${bo.http||''}) — controleer de key in ⚙️.</div>`;
+  } else if(bo&&bo.status&&!["geen_bag_key","geen_pand_id"].includes(bo.status)){
+    h+=`<div class="ophaal-warn">BAG ophalen: ${esc(bo.toelichting||bo.status)}.</div>`;
+  }
+  if(perc&&perc.aanduiding)h+=`<div class="hr"></div>`+
+    `<div class="orow"><span>kadastraal perceel</span><b>${esc(perc.aanduiding)}</b></div>`+
+    `<div class="orow"><span>perceelgrootte</span><b>${nl(perc.grootte_m2)} m²</b></div>`;
+  const mon=d.monument;
+  if(mon){
+    h+=`<div class="hr"></div><div class="orow"><span>🏛 monument</span><b>${mon.rijksmonument?'ja — rijksmonument':'nee'}</b></div>`;
+    if(mon.beschermd_gezicht)h+=`<div class="orow sub"><span>beschermd gezicht</span><b>${esc(mon.beschermd_gezicht_naam||'ja')}</b></div>`;
+    h+=`<div class="orow sub"><span style="font-size:10.5px">bron</span><b style="font-weight:400;color:#6b7482;font-size:10.5px">${esc(mon.bron||'')}</b></div>`;
+  }
+  h+=`<div class="hr"></div>`;
+  if(eig.status==="ok"){
+    const es=eig.eigenaren||[];
+    if(es.length){h+=`<div class="k" style="margin-bottom:2px">eigenaren</div>`;
+      es.forEach(o=>h+=`<div class="orow"><span>${esc(o.recht||'eigendom')}</span><b>${esc(o.naam)}${o.aandeel?(' ('+esc(o.aandeel)+')'):''}</b></div>`);
+    } else h+=`<div class="ophaal-warn">Eigenaar opgehaald maar niet herkend in de respons — ruwe data in de server-log.</div>`;
+  } else if(eig.status==="niet_geconfigureerd"){
+    h+=`<div class="ophaal-warn">🔑 Eigenaar-API nog niet gekoppeld. Open gegevens (BAG + perceel) zijn er wel. `+
+       `Koppel een Kadaster-API (Contractloos, via Kadata Internet) — zie README — om eigenaren hier te tonen.</div>`;
+  } else if(eig.status==="geen_toegang"){
+    h+=`<div class="ophaal-warn">Eigenaar-API gaf geen toegang (${eig.http||''}): key/abonnement controleren.</div>`;
+  } else {
+    h+=`<div class="ophaal-warn">Eigenaar niet opgehaald: ${esc(eig.toelichting||eig.status||'onbekend')}.</div>`;
+  }
+  return h;
+}
+function setBg(w){const s=w==="lucht"?lucht:topo;if(map&&map.getSource("bg"))map.getSource("bg").setTiles(s.tiles);
+  document.getElementById("bg-topo").classList.toggle("on",w!=="lucht");document.getElementById("bg-lucht").classList.toggle("on",w==="lucht");}
+document.getElementById("bg-topo").onclick=()=>setBg("topo");
+document.getElementById("bg-lucht").onclick=()=>setBg("lucht");
+
+/* ---------- regel-verdict helpers (splitsbaar) ---------- */
+function verdict(p){const s=String(p.mag_splitsen||'');
+  if(s.startsWith('ja'))return{c:'#36c58e',t:'mag splitsen + los verkopen'};
+  if(s.startsWith('nee'))return{c:'#e0666b',t:'te klein voor >1 woning'};
+  if(s.startsWith('onzeker'))return{c:'#e0b24d',t:'check bestemming'};
+  return {c:'#8a94a2',t:'regels niet gemodelleerd'};}
+
+/* ---------- mode-config ---------- */
+const CFG={
+ splits:{
+   title:"🏠 Splitsbare panden",accent:"#36c58e",key:"splitsbaar",idprop:"pand_id",
+   sub:"Panden met veel vloeroppervlak over meerdere lagen die nu uit <b>weinig eenheden</b> bestaan — met toets of je volgens de huidige regels <b>mag splitsen én los verkopen</b> (BAG · IMRO-bestemming · Verordening samenstelling woningvoorraad 2025). Screening, geen vergunningtoets.",
+   fill:["case",["==",["slice",["get","mag_splitsen"],0,2],"ja"],"#36c58e",["==",["slice",["get","mag_splitsen"],0,3],"nee"],"#e0666b",["==",["slice",["get","mag_splitsen"],0,2],"on"],"#e0b24d","#8a94a2"],
+   line:"#0b0d11",
+   legend:'<i style="background:#36c58e"></i>mag splitsen + los verkopen<br/><i style="background:#e0b24d"></i>check bestemming<br/><i style="background:#e0666b"></i>te klein<br/><i style="background:#8a94a2"></i>niet gemodelleerd',
+   s1l:"mag splitsen",s2l:"realistische extra woningen",
+   filters:`<label class="chk"><input type="checkbox" id="f-ja" checked/> alleen mag splitsen + los verkopen</label>
+     <label class="chk"><input type="checkbox" id="f-woon"/> alleen met woonbestemming</label>
+     <label class="chk"><input type="checkbox" id="f-anom"/> 🔍 alleen groot pand met 1 eenheid (mogelijk verborgen splitsing)</label>
+     <label>Voordeuren / eenheden nu: <select id="f-eenh"><option value="">alle</option><option value="1">1</option><option value="2">2</option><option value="3+">3 of meer</option></select></label>
+     <label>Min. vloeroppervlak: <span id="v-opp">0</span> m²</label><input type="range" id="f-opp" min="0" max="1500" step="50" value="0"/>
+     <label>Min. bouwlagen: <span id="v-lagen">alle</span></label><input type="range" id="f-lagen" min="0" max="6" step="1" value="0"/>
+     <label>Min. realistisch aantal woningen: <span id="v-real">2</span></label><input type="range" id="f-real" min="1" max="20" value="2"/>
+     <label>Monument: <select id="f-mon"><option value="">alle panden</option><option value="zonder">alleen zónder monument</option><option value="alleen">alleen rijksmonument</option></select></label>
+     <label>Min. gem. prijs/m² in buurt (dure buurt?): <span id="v-ppm2">alle</span></label><input type="range" id="f-ppm2" min="0" max="10000" step="250" value="0"/>
+     <label>Min. profielscore ⭐ (lijkt op Jacob Loisstraat): <span id="v-prof">0</span></label><input type="range" id="f-prof" min="0" max="100" step="5" value="0"/>
+     <label>Min. bouwjaar vóór: <span id="v-bj">nu</span></label><input type="range" id="f-bj" min="1850" max="2025" step="5" value="2025"/>`,
+   sortkey:f=>f.properties.realistisch_eenheden==null?f.properties.potentieel_studios:f.properties.realistisch_eenheden,
+   filter(f){const p=f.properties;
+     if(byId("f-ja").checked && !String(p.mag_splitsen||'').startsWith('ja'))return false;
+     if(byId("f-woon").checked && p.bestemming_woonfunctie!==true)return false;
+     if(byId("f-anom")&&byId("f-anom").checked && !p.anomalie_1eenheid)return false;
+     const eenh=byId("f-eenh")?byId("f-eenh").value:'';
+     if(eenh==='1'&&p.huidige_eenheden!==1)return false;
+     if(eenh==='2'&&p.huidige_eenheden!==2)return false;
+     if(eenh==='3+'&&!(p.huidige_eenheden>=3))return false;
+     if((p.opp_m2||0)<+byId("f-opp").value)return false;
+     if(+byId("f-lagen").value>0 && (p.lagen_schatting||0)<+byId("f-lagen").value)return false;
+     if(this.sortkey(f)<+byId("f-real").value)return false;
+     const mon=byId("f-mon")?byId("f-mon").value:'';
+     if(mon==='zonder'&&p.rijksmonument===true)return false;
+     if(mon==='alleen'&&p.rijksmonument!==true)return false;
+     const ppm2=byId("f-ppm2")?+byId("f-ppm2").value:0;
+     if(ppm2>0 && (p.prijs_per_m2_buurt||0)<ppm2)return false;
+     if((p.profiel_score||0)<+byId("f-prof").value)return false;
+     if(p.bouwjaar&&p.bouwjaar>+byId("f-bj").value)return false; return true;},
+   stat1:fs=>fs.filter(f=>String(f.properties.mag_splitsen||'').startsWith('ja')).length,
+   stat2:fs=>nl(fs.reduce((s,f)=>s+(+f.properties.extra_realistisch||0),0)),
+   item(p){const v=verdict(p),n=p.realistisch_eenheden==null?p.potentieel_studios:p.realistisch_eenheden;
+     return `<b><span class="dotc" style="background:${v.c}"></span>${p.adres||'onbekend'}${p.profiel_sterk?' ⭐':''}${p.anomalie_1eenheid?' 🔍':''}${p.rijksmonument?' 🏛':''}${COMMENTS[ckey(p)]?' 💬':''}</b><span class="pill" style="background:#143a2c;color:#7fe3bd">~${n} woningen</span><div class="m">${nl(p.opp_m2)} m² · ${p.lagen_schatting} lagen · nu ${p.huidige_eenheden} eenh · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
+   detail(p){const v=verdict(p),legal=(p.mag_splitsen&&!String(p.mag_splitsen).startsWith('regels'));
+     const ps=p.profiel_score;const pc=ps>=80?'#e0b24d':(ps>=65?'#9ec3f5':'#8a94a2');
+     return `<h3>${p.adres||'onbekend'}${p.profiel_sterk?' ⭐':''}</h3>`+
+       (ps!=null?`<div class="verdict" style="background:${pc}22;border:1px solid ${pc}66;color:${pc}">profiel-gelijkenis Jacob Loisstraat: <b>${ps}/100</b>${(p.profiel_redenen&&p.profiel_redenen.length)?' — '+p.profiel_redenen.join(' · '):''}</div>`:'')+
+       `<div><span class="k">plaats</span> ${p.woonplaats||''} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
+       `<div><span class="k">vloeroppervlak</span> ${nl(p.opp_m2)} m² over ~${p.lagen_schatting} lagen (footprint ${nl(p.footprint_m2)} m²)</div>`+
+       `<div><span class="k">BAG-eenheden (adressen)</span> ${p.huidige_eenheden} verblijfsobject${p.huidige_eenheden==1?'':'en'} · ${p.gebruiksdoel||'?'}</div>`+
+       (p.huidige_eenheden>=2?`<div style="color:#7fe3bd;font-size:12px">↳ al ${p.huidige_eenheden} woningen in dit pand volgens BAG — kadastraal al gesplitst of niet? Check met <b>Ophalen</b> (Kadaster).</div>`:'')+
+       (p.anomalie_1eenheid?`<div style="color:#e0b24d;font-size:12px">🔍 groot pand (${nl(p.opp_m2)} m², ~${p.lagen_schatting} lagen) met maar 1 BAG-eenheid — mogelijk intern al opgedeeld of juist goed splitsbaar. Check voordeuren (Street View) + Kadaster.</div>`:'')+
+       `<div><span class="k">bouwjaar</span> ${p.bouwjaar||'?'}</div>`+
+       `<div class="verdict" style="background:${v.c}22;border:1px solid ${v.c}66;color:${v.c}">${p.mag_splitsen||'—'}</div>`+
+       `<div><span class="k">bestemming (IMRO)</span> ${p.bestemming||'onbekend'} ${p.bestemming_woonfunctie===true?'✓ wonen':(p.bestemming_woonfunctie===false?'✗ geen wonen':'')}</div>`+
+       (legal?(`<div><span class="k">minimum per woning</span> ${p.min_woning_m2} m²${p.streng_gebied?' (streng gebied)':''}</div>`+
+         `<div><span class="k">realistisch</span> ~${p.realistisch_eenheden} woningen (+${p.extra_realistisch}); theoretisch ${p.potentieel_studios} studio's à 30 m²</div>`+
+         `<div class="hr"></div><div><span class="k">woningvorming</span> ${p.woningvorming_vergunning||'—'}</div>`+
+         `<div><span class="k">los verkopen</span> ${p.mag_los_verkopen||'—'}</div>`+
+         (p.leges_eur?`<div><span class="k">leges</span> € ${Number(p.leges_eur).toLocaleString('nl',{minimumFractionDigits:2})} (2026)</div>`:'')):'')+
+       ((p.rijksmonument||p.beschermd_gezicht||p.prijs_per_m2_buurt||p.woz_buurt_eur)?`<div class="hr"></div>`:'')+
+       (p.rijksmonument?`<div><span class="k">monument</span> 🏛 rijksmonument${p.rijksmonument_id?(' ('+p.rijksmonument_id+')'):''}</div>`:'')+
+       (p.beschermd_gezicht?`<div><span class="k">beschermd gezicht</span> ${p.beschermd_gezicht_naam||'ja'}</div>`:'')+
+       (p.prijs_per_m2_buurt?`<div><span class="k">prijs/m² buurt</span> ± € ${nl(p.prijs_per_m2_buurt)}/m² — indicatie of dit een dure buurt is</div>`:'')+
+       (p.woz_buurt_eur?`<div><span class="k">WOZ buurt</span> gem. € ${nl(p.woz_buurt_eur)}/woning${p.perc_koop_buurt!=null?(' · '+p.perc_koop_buurt+'% koop'):''}</div>`:'')+
+       `<div class="hr"></div><div><span class="k">BAG pand</span> ${p.pand_id}</div>`;},
+   csv:["adres","woonplaats","postcode","buurt","bouwjaar","opp_m2","lagen_schatting","huidige_eenheden","profiel_score","profiel_sterk","anomalie_1eenheid","bestemming","bestemming_woonfunctie","streng_gebied","min_woning_m2","realistisch_eenheden","potentieel_studios","mag_splitsen","mag_los_verkopen","rijksmonument","beschermd_gezicht","prijs_per_m2_buurt","woz_buurt_eur","perc_koop_buurt","pand_id"],
+ },
+ bouw:{
+   title:"🧱 Lege bouwvlakken",accent:"#f0973a",key:"kandidaten",idprop:"objectid",
+   sub:"Plekken met <b>bouwrecht</b> (bouwvlak in het plan) waar nog (vrijwel) <b>niets is gebouwd</b>, met indicatief bouwpotentieel uit de maatvoering (PDOK IMRO · BAG · BRK). Screening, geen bouwtoets.",
+   fill:["interpolate",["linear"],["get","leeg_m2"],50,"#ffd9a8",500,"#f0973a",3000,"#b45c0e"],
+   line:"#2a1800",
+   legend:'<i style="background:#f0973a"></i>leeg bouwvlak · donkerder = meer leeg m²',
+   s1l:"lege bouwvlakken",s2l:"m² leeg bouwrecht",
+   filters:`<label>Gebied: <select id="f-prov"></select></label>
+     <label>Regio (gemeente): <select id="f-regio"></select></label>
+     <label>Betrouwbaarheid: <select id="f-zeker"><option value="hoog">alleen betrouwbaar (geen erf/begraafplaats)</option><option value="midden">ook twijfelgevallen tonen</option><option value="alles">toon alles (ook vals-positief)</option></select></label>
+     <label>Bestemming (klik aan/uit, combineerbaar):</label>
+     <div class="catctl"><button type="button" id="bcat-all">alles</button><button type="button" id="bcat-none">niets</button><button type="button" id="bcat-wb">alleen wonen + bedrijven</button></div>
+     <div id="f-bcatbox" class="catchips"></div>
+     <label class="chk"><input type="checkbox" id="f-bouwbest" checked/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
+     <label class="chk"><input type="checkbox" id="f-uitwerk" checked/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
+     <label>Max. % al bebouwd: <span id="v-bebp">10</span>%</label><input type="range" id="f-bebp" min="0" max="10" step="1" value="10"/>
+     <label>Min. leeg oppervlak: <span id="v-leeg">50</span> m²</label><input type="range" id="f-leeg" min="50" max="2000" step="50" value="50"/>
+     <label>Min. bouwlagen (max. toegestaan): <span id="v-mlagen">alle</span></label><input type="range" id="f-mlagen" min="0" max="10" step="1" value="0"/>`,
+   sortkey:f=>f.properties.leeg_m2||0,
+   filter(f){const p=f.properties;
+     const r=byId("f-regio")?byId("f-regio").value:'';
+     if(r&&p.regio!==r)return false;
+     const z=byId("f-zeker")?byId("f-zeker").value:'hoog';
+     if(z==='hoog'&&p.betrouwbaarheid!=='hoog')return false;
+     if(z==='midden'&&p.betrouwbaarheid==='laag')return false;
+     if(byId("f-bouwbest")&&byId("f-bouwbest").checked&&p.functie_type==='niet-bouw')return false;
+     if(BOUWCATS&&!BOUWCATS.has(bouwCat(p.bestemming)))return false;
+     if(byId("f-uitwerk")&&byId("f-uitwerk").checked&&p.uit_te_werken)return false;
+     if((p.bebouwing_pct||0)>+byId("f-bebp").value)return false;
+     if((p.leeg_m2||0)<+byId("f-leeg").value)return false;
+     if(+byId("f-mlagen").value>0 && (p.max_lagen||0)<+byId("f-mlagen").value)return false;
+     return true;},
+   stat1:fs=>fs.length,
+   stat2:fs=>nl(fs.reduce((s,f)=>s+(+f.properties.leeg_m2||0),0)),
+   item(p){const bc={hoog:'#39b36a',midden:'#e0a33a',laag:'#c0564f'}[p.betrouwbaarheid]||'#888';
+     return `<b><span class="dotc" style="background:${bc}"></span>${p.bestemming||'bouwvlak'}${p.uit_te_werken?' ⏳':''}${COMMENTS[ckey(p)]?' 💬':''}</b><span class="pill" style="background:#3a2c14;color:#f0c58a">${nl(p.leeg_m2)} m²</span><div class="m">${p.regio?(p.regio+' · '):''}${p.bebouwing_pct}% bebouwd${p.max_lagen?(' · '+p.max_lagen+' lagen'):''}${p.potentieel_bvo_m2?(' · ~'+nl(p.potentieel_bvo_m2)+' m² bvo'):''}</div>${(p.twijfel_redenen&&p.twijfel_redenen.length)?`<div class="m" style="color:#d9915a">⚠ ${p.twijfel_redenen.join(' · ')}</div>`:''}`;},
+   detail(p){const bl={hoog:'betrouwbaar — lege bouwkavel',midden:'twijfelgeval — controleer handmatig',laag:'waarschijnlijk vals-positief'}[p.betrouwbaarheid]||'';
+     const bc={hoog:'#39b36a',midden:'#e0a33a',laag:'#c0564f'}[p.betrouwbaarheid]||'#888';
+     return `<h3>${p.bestemming||'Bouwvlak'}</h3>`+
+       (p.regio?`<div><span class="k">regio</span> ${p.regio}</div>`:'')+
+       (bl?`<div class="verdict" style="background:${bc}22;border:1px solid ${bc}66;color:${bc}">${bl}</div>`:'')+
+       ((p.twijfel_redenen&&p.twijfel_redenen.length)?`<div><span class="k">let op</span> ${p.twijfel_redenen.join('; ')}</div>`:'')+
+       `<div><span class="k">bestemming-type</span> ${p.functie_type==='bouw'?'bouwbestemming':(p.functie_type==='twijfel'?'mogelijk bouw (maatschappelijk/overig)':'geen bouwbestemming')}</div>`+
+       (p.bestemming_naam?`<div><span class="k">bestemming (plan)</span> ${p.bestemming_naam}</div>`:'')+
+       (p.uit_te_werken?`<div class="verdict" style="background:#e0a33a22;border:1px solid #e0a33a66;color:#e0a33a">⏳ "Uit te werken" — toekomstig woongebied. De gemeente moet eerst een <b>uitwerkingsplan</b> vaststellen vóór hier direct bouwrecht ontstaat. Geen quick win.</div>`:'')+
+       `<div><span class="k">leeg oppervlak</span> ${nl(p.leeg_m2)} m² van ${nl(p.bouwvlak_m2)} m² bouwvlak (${p.bebouwing_pct}% bebouwd)</div>`+
+       (p.max_bouwhoogte_m?`<div><span class="k">max. bouwhoogte</span> ${p.max_bouwhoogte_m} m${p.max_lagen?(' (~'+p.max_lagen+' lagen)'):''}</div>`:'<div><span class="k">maatvoering</span> onbekend</div>')+
+       (p.max_bebouwing_pct?`<div><span class="k">max. bebouwing</span> ${p.max_bebouwing_pct}%</div>`:'')+
+       (p.potentieel_bvo_m2?`<div><span class="k">indicatief potentieel</span> ~${nl(p.potentieel_bvo_m2)} m² bvo</div>`:'')+
+       `<div class="hr"></div><div><span class="k">percelen</span> ${(p.percelen||[]).map(q=>q.aanduiding).filter(Boolean).join(', ')||'–'}</div>`+
+       `<div><span class="k">plan</span> ${p.planid||'?'}</div>`;},
+   csv:["regio","bestemming","bestemming_naam","uit_te_werken","functie_type","betrouwbaarheid","leeg_m2","bouwvlak_m2","bebouwing_pct","max_bouwhoogte_m","max_lagen","max_bebouwing_pct","potentieel_bvo_m2","n_percelen","planid"],
+ },
+ maat:{
+   title:"🏥 Maatschappelijk",accent:"#6aa3f0",key:"maatschappelijk",idprop:"pand_id",
+   sub:"Alle panden met een <b>maatschappelijke bestemming</b> in <b>Rotterdam</b> (IMRO · BAG). Zorg, onderwijs, bijeenkomst (kerk/buurthuis), sport e.d. — met oppervlak, bouwjaar en gebruiksdoel. Screening op open data.",
+   fill:["match",["get","categorie"],"zorg","#e0666b","onderwijs","#e0b24d","bijeenkomst (kerk/buurthuis)","#b58af0","sport","#36c58e","wonen","#5bd6b0","kantoor","#8a94a2","#6aa3f0"],
+   line:"#0b1b33",
+   legend:'<i style="background:#e0666b"></i>zorg · <i style="background:#e0b24d"></i>onderwijs · <i style="background:#b58af0"></i>bijeenkomst · <i style="background:#6aa3f0"></i>overig',
+   s1l:"maatschappelijke panden",s2l:"m² gebruiksoppervlak",
+   filters:`<label>Functies — vink aan welke je wílt zien:</label>
+     <div class="catctl"><button type="button" id="cat-all">alles</button><button type="button" id="cat-none">niets</button><button type="button" id="cat-zw">alleen zorg + wonen</button></div>
+     <div id="f-catbox" class="catchips"></div>
+     <label>Min. oppervlak: <span id="v-mopp">0</span> m²</label><input type="range" id="f-mopp" min="0" max="5000" step="100" value="0"/>
+     <label>Min. gem. prijs/m² in buurt (dure buurt?): <span id="v-ppm2">alle</span></label><input type="range" id="f-ppm2" min="0" max="10000" step="250" value="0"/>
+     <label>Min. bouwjaar vóór: <span id="v-bj">nu</span></label><input type="range" id="f-bj" min="1850" max="2025" step="5" value="2025"/>`,
+   sortkey:f=>f.properties.opp_m2||f.properties.footprint_m2||0,
+   filter(f){const p=f.properties;
+     if(MAATCATS&&!MAATCATS.has(p.categorie))return false;
+     if((p.opp_m2||p.footprint_m2||0)<+byId("f-mopp").value)return false;
+     const ppm2=byId("f-ppm2")?+byId("f-ppm2").value:0;
+     if(ppm2>0&&(p.prijs_per_m2_buurt||0)<ppm2)return false;
+     if(p.bouwjaar&&p.bouwjaar>+byId("f-bj").value)return false;
+     return true;},
+   stat1:fs=>fs.length,
+   stat2:fs=>nl(fs.reduce((s,f)=>s+(+f.properties.opp_m2||0),0)),
+   item(p){const cc={zorg:'#e0666b',onderwijs:'#e0b24d','bijeenkomst (kerk/buurthuis)':'#b58af0',sport:'#36c58e',wonen:'#5bd6b0',kantoor:'#8a94a2'}[p.categorie]||'#6aa3f0';
+     return `<b><span class="dotc" style="background:${cc}"></span>${p.adres||'onbekend'}${COMMENTS[ckey(p)]?' 💬':''}</b><span class="pill" style="background:#13233a;color:#9ec3f5">${p.categorie}</span><div class="m">${p.opp_m2?(nl(p.opp_m2)+' m²'):(nl(p.footprint_m2)+' m² grondvlak')}${p.n_eenheden?(' · '+p.n_eenheden+' eenh'):''}${p.bouwjaar?(' · bj '+p.bouwjaar):''} · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
+   detail(p){const cc={zorg:'#e0666b',onderwijs:'#e0b24d','bijeenkomst (kerk/buurthuis)':'#b58af0',sport:'#36c58e',wonen:'#5bd6b0',kantoor:'#8a94a2'}[p.categorie]||'#6aa3f0';
+     return `<h3>${p.adres||'Maatschappelijk pand'}</h3>`+
+       `<div><span class="k">plaats</span> ${p.woonplaats||'Rotterdam'} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
+       `<div class="verdict" style="background:${cc}22;border:1px solid ${cc}66;color:${cc}">${p.categorie}</div>`+
+       (p.gebruiksdoel?`<div><span class="k">gebruiksdoel (BAG)</span> ${p.gebruiksdoel}</div>`:'')+
+       `<div><span class="k">gebruiksoppervlak</span> ${p.opp_m2?(nl(p.opp_m2)+' m²'):'onbekend'} · grondvlak ${nl(p.footprint_m2)} m²</div>`+
+       `<div><span class="k">eenheden (VBO)</span> ${p.n_eenheden!=null?p.n_eenheden:'?'}</div>`+
+       `<div><span class="k">bouwjaar</span> ${p.bouwjaar||'?'}</div>`+
+       `<div class="hr"></div><div><span class="k">bestemming (IMRO)</span> ${p.bestemming||'Maatschappelijk'}${p.bestemming_vlak_m2?(' · vlak '+nl(p.bestemming_vlak_m2)+' m²'):''}</div>`+
+       (p.prijs_per_m2_buurt?`<div><span class="k">prijs/m² buurt</span> ± € ${nl(p.prijs_per_m2_buurt)}/m² — indicatie of dit een dure buurt is</div>`:'')+
+       (p.woz_buurt_eur?`<div><span class="k">WOZ buurt</span> gem. € ${nl(p.woz_buurt_eur)}/woning${p.perc_koop_buurt!=null?(' · '+p.perc_koop_buurt+'% koop'):''}</div>`:'')+
+       `<div class="hr"></div><div><span class="k">BAG pand</span> ${p.pand_id||'?'}</div><div><span class="k">plan</span> ${p.planid||'?'}</div>`;},
+   csv:["adres","postcode","woonplaats","buurt","categorie","gebruiksdoel","opp_m2","footprint_m2","n_eenheden","bouwjaar","bestemming","bestemming_vlak_m2","prijs_per_m2_buurt","woz_buurt_eur","perc_koop_buurt","pand_id","planid"],
+ }
+};
+function byId(i){return document.getElementById(i);}
+const CAT_ORDER=["zorg + wonen","zorg (instelling)","wonen","onderwijs","bijeenkomst (kerk/buurthuis)","sport","logies","kantoor","winkel","industrie","cel","overig","geen verblijfsobject"];
+function catChips(){const feats=(DATA.maat&&DATA.maat.fc.features)||[];const n={};
+  feats.forEach(f=>{const c=f.properties.categorie||'overig';n[c]=(n[c]||0)+1;});
+  const cats=Object.keys(n).sort((a,b)=>{const ia=CAT_ORDER.indexOf(a),ib=CAT_ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  return cats.map(c=>`<label class="catchip"><input type="checkbox" class="catck" value="${c}" checked/> ${c} <b>${n[c]}</b></label>`).join('');}
+function refreshCats(){const box=byId("f-catbox");if(!box){MAATCATS=null;return;}
+  MAATCATS=new Set([...box.querySelectorAll('.catck:checked')].map(c=>c.value));}
+const BCAT_ORDER=["Wonen","Bedrijven","Gemengd","Detailhandel/horeca","Maatschappelijk","Recreatie/sport","Agrarisch","Groen/natuur","Overig"];
+function bouwCat(b){b=(b||'').toLowerCase();
+  if(/woon|wonen/.test(b))return'Wonen';
+  if(/bedrijf|bedrijventerrein|kantoor|industrie/.test(b))return'Bedrijven';
+  if(/gemengd|centrum/.test(b))return'Gemengd';
+  if(/detailhandel|horeca|winkel/.test(b))return'Detailhandel/horeca';
+  if(/maatschappelijk/.test(b))return'Maatschappelijk';
+  if(/recreatie|sport|cultuur|ontspanning/.test(b))return'Recreatie/sport';
+  if(/agrarisch|tuinbouw|glastuinbouw/.test(b))return'Agrarisch';
+  if(/groen|natuur|water|bos|park/.test(b))return'Groen/natuur';
+  return'Overig';}
+function bouwCatChips(){const feats=(DATA.bouw&&DATA.bouw.fc&&DATA.bouw.fc.features)||[];const n={};
+  feats.forEach(f=>{const c=bouwCat(f.properties.bestemming);n[c]=(n[c]||0)+1;});
+  const cats=Object.keys(n).sort((a,b)=>{const ia=BCAT_ORDER.indexOf(a),ib=BCAT_ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  return cats.map(c=>`<label class="catchip"><input type="checkbox" class="bcatck" value="${c}" checked/> ${c} <b>${n[c]}</b></label>`).join('');}
+function refreshBouwCats(){const box=byId("f-bcatbox");if(!box){BOUWCATS=null;return;}
+  BOUWCATS=new Set([...box.querySelectorAll('.bcatck:checked')].map(c=>c.value));}
+
+/* ---------- overzicht ---------- */
+function renderOver(){
+  let h='<div class="wrap">';
+  const s=DATA.splits&&DATA.splits.summary;
+  if(s){
+    const hasFc=!!(DATA.splits.fc);
+    const strong=hasFc
+      ? DATA.splits.fc.features.map(f=>f.properties).filter(p=>p.huidige_eenheden===1&&(p.realistisch_eenheden||0)>=6&&p.bestemming_woonfunctie===true).sort((a,b)=>(b.realistisch_eenheden||0)-(a.realistisch_eenheden||0))
+      : (s.top_strong||[]);
+    const nSterk=hasFc?strong.length:(s.n_sterk||0);
+    h+=`<div class="col sp"><h2>🏠 Splitsbare panden</h2><div class="area">${s.area||''}</div><div class="kpis">`+
+       `<div class="kpi"><b>${nl(s.n_kandidaat)}</b><span>kandidaat-panden</span></div>`+
+       `<div class="kpi hi"><b>${nl(nSterk)}</b><span>sterke kandidaten</span></div>`+
+       `<div class="kpi"><b>${nl(s.totaal_extra_realistisch)}</b><span>realistische extra woningen</span></div></div>`+
+       `<table><thead><tr><th>Adres</th><th class="num">m²</th><th class="num">nu</th><th class="num">woningen</th><th>wijk</th></tr></thead><tbody>`;
+    strong.slice(0,12).forEach(p=>{const v=verdict(p);h+=`<tr data-go="splits"><td><span class="dotc" style="background:${v.c}"></span>${p.adres||'?'}</td><td class="num">${nl(p.opp_m2)}</td><td class="num">${nl(p.huidige_eenheden)}</td><td class="num">~${nl(p.realistisch_eenheden)}</td><td>${p.buurt||'?'}${p.streng_gebied?'<span class="tag">85 m²</span>':''}</td></tr>`;});
+    h+='</tbody></table>';
+    if(s.dso&&s.dso.beschikbaar)h+=`<div class="dso">✓ <b>${s.dso.omgevingsplan_naam||'Omgevingsplan'}</b> van kracht (DSO, live) · ${s.dso.n_regelingen||0} regelingen. <span style="color:#6b7482">${s.dso.toelichting||''}</span></div>`;
+    h+='<div class="open"><button data-go="splits">Open kaart →</button></div></div>';
+  }
+  const b=DATA.bouw&&DATA.bouw.summary;
+  if(b){
+    const F=DATA.bouw.fc.features.map(f=>f.properties).sort((a,b)=>(b.leeg_m2||0)-(a.leeg_m2||0));
+    h+=`<div class="col bw"><h2>🧱 Lege bouwvlakken</h2><div class="area">${b.area||''}</div><div class="kpis">`+
+       `<div class="kpi hi"><b>${nl(b.n_kandidaat)}</b><span>lege bouwvlakken</span></div>`+
+       `<div class="kpi"><b>${nl(b.totaal_leeg_m2)}</b><span>m² leeg bouwrecht</span></div></div>`+
+       (b.per_regio?('<div class="regios">'+Object.entries(b.per_regio).map(([r,n])=>`<span class="rchip" data-go="bouw">${r} <b>${nl(n)}</b></span>`).join('')+'</div>'):'');
+    if(F.length){h+='<table><thead><tr><th>Bestemming</th><th class="num">leeg m²</th><th class="num">lagen</th><th class="num">pot. bvo</th><th>perceel</th></tr></thead><tbody>';
+      F.slice(0,12).forEach(p=>{h+=`<tr data-go="bouw"><td>${p.bestemming||'?'}</td><td class="num">${nl(p.leeg_m2)}</td><td class="num">${p.max_lagen==null?'–':p.max_lagen}</td><td class="num">${nl(p.potentieel_bvo_m2)}</td><td>${(p.percelen||[{}])[0].aanduiding||'–'}</td></tr>`;});
+      h+='</tbody></table>';}
+    else h+='<div style="color:#6b7482;font-size:12px">Geen lege bouwvlakken in dit (dichtbebouwde) gebied — deze modus is sterker in ontwikkelgebieden.</div>';
+    h+='<div class="open"><button data-go="bouw">Open kaart →</button></div></div>';
+  }
+  const mm=DATA.maat&&DATA.maat.summary;
+  if(mm){
+    const F=DATA.maat.fc.features.map(f=>f.properties).sort((a,b)=>((b.opp_m2||b.footprint_m2||0)-(a.opp_m2||a.footprint_m2||0)));
+    h+=`<div class="col mt"><h2>🏥 Maatschappelijk</h2><div class="area">${mm.area||''}</div><div class="kpis">`+
+       `<div class="kpi hi"><b>${nl(mm.n_pand)}</b><span>maatschappelijke panden</span></div>`+
+       `<div class="kpi"><b>${nl(mm.totaal_opp_m2)}</b><span>m² gebruiksoppervlak</span></div></div>`+
+       (mm.per_categorie?('<div class="regios">'+Object.entries(mm.per_categorie).map(([c,n])=>`<span class="rchip" data-go="maat">${c} <b>${nl(n)}</b></span>`).join('')+'</div>'):'');
+    if(F.length){h+='<table><thead><tr><th>Adres</th><th>categorie</th><th class="num">m²</th><th>buurt</th></tr></thead><tbody>';
+      F.slice(0,12).forEach(p=>{h+=`<tr data-go="maat"><td>${p.adres||'?'}</td><td>${p.categorie}</td><td class="num">${nl(p.opp_m2||p.footprint_m2)}</td><td>${p.buurt||'?'}</td></tr>`;});
+      h+='</tbody></table>';}
+    h+='<div class="open"><button data-go="maat">Open kaart →</button></div></div>';
+  }
+  h+='</div><div class="hint">Klik een rij of "Open kaart →" voor de interactieve kaart. Screening op open data — geen vergunning-/bouwtoets.</div>';
+  const o=byId("over");o.innerHTML=h;
+  o.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>setMode(el.dataset.go));
+}
+
+/* ---------- kaart-modus ---------- */
+function bbox(geom){let a=[180,90,-180,-90];const w=c=>{if(typeof c[0]==="number"){a[0]=Math.min(a[0],c[0]);a[2]=Math.max(a[2],c[0]);a[1]=Math.min(a[1],c[1]);a[3]=Math.max(a[3],c[1]);}else c.forEach(w)};w(geom.coordinates);return[[a[0],a[1]],[a[2],a[3]]];}
+function fitAll(fc){if(!fc.features.length)return;let a=[180,90,-180,-90];fc.features.forEach(f=>{const b=bbox(f.geometry);a[0]=Math.min(a[0],b[0][0]);a[1]=Math.min(a[1],b[0][1]);a[2]=Math.max(a[2],b[1][0]);a[3]=Math.max(a[3],b[1][1]);});map.fitBounds([[a[0],a[1]],[a[2],a[3]]],{padding:20,animate:false});}
+function loadLayer(m){
+  const cfg=CFG[m];
+  ["data-fill","data-line"].forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
+  if(map.getSource("data"))map.removeSource("data");
+  map.addSource("data",{type:"geojson",data:DATA[m].fc});
+  map.addLayer({id:"data-fill",type:"fill",source:"data",paint:{"fill-color":cfg.fill,"fill-opacity":0.78}});
+  map.addLayer({id:"data-line",type:"line",source:"data",paint:{"line-color":cfg.line,"line-width":0.6,"line-opacity":0.5}});
+  map.on("click","data-fill",(e)=>select(e.features[0].properties[cfg.idprop]));
+  map.on("mouseenter","data-fill",()=>map.getCanvas().style.cursor="pointer");
+  map.on("mouseleave","data-fill",()=>map.getCanvas().style.cursor="");
+  fitAll(DATA[m].fc);
+  apply();
+}
+function current(){const cfg=CFG[MODE];return DATA[MODE].fc.features.filter(f=>cfg.filter(f));}
+function apply(){
+  if(MODE==="over")return;const cfg=CFG[MODE];const fs=current();
+  if(map.getSource("data"))map.getSource("data").setData({type:"FeatureCollection",features:fs});
+  byId("s1").textContent=cfg.stat1(fs);byId("s2").textContent=cfg.stat2(fs);
+  const list=byId("list");list.innerHTML="";
+  fs.sort((a,b)=>cfg.sortkey(b)-cfg.sortkey(a)).slice(0,500).forEach(f=>{const p=f.properties,el=document.createElement("div");
+    el.className="item"+(p[cfg.idprop]===selId?" sel":"");el.innerHTML=cfg.item(p);el.onclick=()=>select(p[cfg.idprop],f);list.appendChild(el);});
+}
+function select(id,feat){const cfg=CFG[MODE];selId=id;feat=feat||DATA[MODE].fc.features.find(f=>f.properties[cfg.idprop]===id);
+  if(!feat)return;map.fitBounds(bbox(feat.geometry),{padding:160,maxZoom:19});
+  const [slon,slat]=centroid(feat.geometry);SELLOC={lon:slon,lat:slat,adres:feat.properties.adres||null};
+  const d=byId("detail");d.style.display="block";
+  d.innerHTML=`<span class="close" onclick="document.getElementById('detail').style.display='none'">✕</span>`+cfg.detail(feat.properties)+locLinks(feat)+commentBox(feat.properties);}
+
+function fmtRange(inp){const id=inp.id.slice(2);const sp=byId("v-"+id);if(!sp||inp.type!=="range")return;
+  let v=inp.value;
+  if(id==="bj"&&+v>=2025)v="nu";
+  else if(id==="lagen"&&+v<=0)v="alle"; else if(id==="mlagen"&&+v<=0)v="alle";
+  else if(id==="opp"&&+v<=0)v="0";
+  else if(id==="woz")v=(+v<=0)?"alle":("€ "+nl(+v));
+  else if(id==="ppm2")v=(+v<=0)?"alle":("€ "+nl(+v)+"/m²");
+  sp.textContent=v;}
+function regioOpts(){const set=new Set((DATA.bouw&&DATA.bouw.fc.features||[]).map(f=>f.properties.regio).filter(Boolean));
+  return `<option value="">alle regio's</option>`+[...set].sort().map(r=>`<option value="${r}">${r}</option>`).join('');}
+function provOpts(){
+  let o=`<option value="">${BOUW_BASE?('ingebouwd ('+((BOUW_BASE.summary&&BOUW_BASE.summary.area)||'basis')+')'):'—'}</option>`;
+  (PROV_MANIFEST||[]).forEach(p=>{o+=`<option value="${p.slug}">${p.naam} (${nl(p.n_kandidaat)})</option>`;});
+  return o;}
+async function loadManifest(){
+  try{const d=await fetchGeo("manifest.json");PROV_MANIFEST=d.provincies||[];
+    if(PROV_MANIFEST.length){byId("t-bouw").style.display="";
+      if(MODE==="bouw"){const ps=byId("f-prov");if(ps){ps.innerHTML=provOpts();ps.value=CUR_PROV;}}}
+  }catch(e){}}
+async function loadSplits(){
+  const slug=DATA.splits&&DATA.splits.ondemand;if(!slug)return;
+  byId("note").textContent="⏳ splitsbare panden laden ("+((DATA.splits.summary&&DATA.splits.summary.area)||slug)+")…";
+  DATA.splits.fc=await fetchGeo(slug+".geojson");delete DATA.splits.ondemand;
+}
+async function loadProvincie(slug){const note=byId("note");
+  if(!slug){if(BOUW_BASE){DATA.bouw=BOUW_BASE;CUR_PROV="";}}
+  else{try{note.textContent="⏳ "+slug+" laden…";
+    const fc=await fetchGeo(slug+".geojson");
+    const per={};let leeg=0;
+    fc.features.forEach(f=>{const p=f.properties,rg=p.regio||p.gemeente||slug;per[rg]=(per[rg]||0)+1;leeg+=(+p.leeg_m2||0);});
+    const man=(PROV_MANIFEST||[]).find(p=>p.slug===slug)||{};
+    DATA.bouw={fc,summary:{area:man.naam||slug,n_kandidaat:fc.features.length,totaal_leeg_m2:Math.round(leeg),per_regio:per}};
+    CUR_PROV=slug;
+  }catch(e){note.textContent="⚠ kon "+slug+" niet laden";return;}}
+  renderSidebar();if(mapReady)loadLayer("bouw");else apply();
+  note.textContent=(DATA.bouw.summary&&DATA.bouw.summary.area)||"";}
+function renderSidebar(){const cfg=CFG[MODE];
+  byId("sub").innerHTML=cfg.sub;byId("s1l").textContent=cfg.s1l;byId("s2l").textContent=cfg.s2l;
+  byId("legend").innerHTML=cfg.legend;byId("filters").innerHTML=cfg.filters;
+  const psel=byId("f-prov");if(psel){psel.innerHTML=provOpts();psel.value=CUR_PROV;psel.addEventListener("change",()=>loadProvincie(psel.value));}
+  const rsel=byId("f-regio");if(rsel)rsel.innerHTML=regioOpts();
+  const cbox=byId("f-catbox");
+  if(cbox){cbox.innerHTML=catChips();refreshCats();
+    cbox.querySelectorAll('.catck').forEach(ck=>ck.addEventListener("change",()=>{refreshCats();apply();}));
+    const setAll=v=>{cbox.querySelectorAll('.catck').forEach(c=>c.checked=v);refreshCats();apply();};
+    if(byId("cat-all"))byId("cat-all").onclick=()=>setAll(true);
+    if(byId("cat-none"))byId("cat-none").onclick=()=>setAll(false);
+    if(byId("cat-zw"))byId("cat-zw").onclick=()=>{cbox.querySelectorAll('.catck').forEach(c=>c.checked=(c.value==='zorg + wonen'));refreshCats();apply();};
+  } else {MAATCATS=null;}
+  const bbox=byId("f-bcatbox");
+  if(bbox){bbox.innerHTML=bouwCatChips();refreshBouwCats();
+    bbox.querySelectorAll('.bcatck').forEach(ck=>ck.addEventListener("change",()=>{refreshBouwCats();apply();}));
+    const setAllB=v=>{bbox.querySelectorAll('.bcatck').forEach(c=>c.checked=v);refreshBouwCats();apply();};
+    if(byId("bcat-all"))byId("bcat-all").onclick=()=>setAllB(true);
+    if(byId("bcat-none"))byId("bcat-none").onclick=()=>setAllB(false);
+    if(byId("bcat-wb"))byId("bcat-wb").onclick=()=>{bbox.querySelectorAll('.bcatck').forEach(c=>c.checked=(c.value==='Wonen'||c.value==='Bedrijven'));refreshBouwCats();apply();};
+  } else {BOUWCATS=null;}
+  byId("filters").querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{fmtRange(inp);apply();}));
+  byId("filters").querySelectorAll('input[type=checkbox]').forEach(inp=>inp.addEventListener("change",apply));
+  byId("filters").querySelectorAll('select').forEach(sel=>{if(sel.id!=="f-prov")sel.addEventListener("change",apply);});
+}
+
+/* ---------- export ---------- */
+function download(name,txt,type){const b=new Blob([txt],{type});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+byId("exp-geojson").onclick=()=>{if(MODE==="over")return;download(MODE+".geojson",JSON.stringify({type:"FeatureCollection",features:current()}),"application/geo+json");};
+byId("exp-csv").onclick=()=>{if(MODE==="over")return;const cols=CFG[MODE].csv;const rows=[cols];current().forEach(f=>rows.push(cols.map(c=>f.properties[c])));
+  download(MODE+".csv",rows.map(r=>r.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(",")).join("\n"),"text/csv");};
+
+/* ---------- instellingen / API-keys ---------- */
+const sbg=byId("settings-bg");
+async function openSettings(){
+  byId("s-ok").style.display="none";
+  try{const r=await fetch("/api/settings");if(r.ok){const d=await r.json();
+    byId("s-prov").value=d.eigenaar_provider||"";byId("s-base").value=d.eigenaar_base||"";
+    byId("s-bag").placeholder=d.bag_key_set?"•••• (al ingesteld — leeg laten om te behouden)":"x-api-key voor api.bag.kadaster.nl";
+    byId("s-eig").placeholder=d.eigenaar_key_set?"•••• (al ingesteld)":"x-api-key voor de eigenaar-API";}
+  }catch(e){byId("s-bag").placeholder="(backend niet bereikbaar — start lokaal met uvicorn)";}
+  sbg.classList.add("on");
+}
+function closeSettings(){sbg.classList.remove("on");}
+byId("open-settings").onclick=openSettings;
+byId("s-cancel").onclick=closeSettings;
+sbg.onclick=(e)=>{if(e.target===sbg)closeSettings();};
+byId("s-save").onclick=async()=>{
+  const body={bag_key:byId("s-bag").value||null,eigenaar_provider:byId("s-prov").value||null,
+    eigenaar_base:byId("s-base").value||null,eigenaar_key:byId("s-eig").value||null};
+  try{const r=await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok)throw 0;byId("s-ok").style.display="block";byId("s-bag").value="";byId("s-eig").value="";
+    setTimeout(closeSettings,900);
+  }catch(e){byId("s-ok").textContent="⚠ backend niet bereikbaar — dit werkt in de lokale versie (uvicorn).";byId("s-ok").style.display="block";byId("s-ok").style.color="#ffd9a8";}
+};
+
+/* ---------- mode-switch ---------- */
+function setMode(m){
+  if(m==="splits"&&DATA.splits&&DATA.splits.ondemand&&!DATA.splits.fc){
+    byId("t-splits").classList.add("on");
+    loadSplits().then(()=>setMode("splits")).catch(()=>{byId("note").textContent="⚠ kon splitsbare panden niet laden";});
+    return;
+  }
+  MODE=m;selId=null;
+  ["over","splits","bouw","maat"].forEach(k=>byId("t-"+k).classList.toggle("on",k===m));
+  const over=byId("over");
+  if(m==="over"){over.classList.add("show");byId("note").textContent="";byId("detail").style.display="none";return;}
+  over.classList.remove("show");
+  const sm=DATA[m]&&DATA[m].summary||{};byId("note").textContent=sm.area||"";
+  renderSidebar();byId("detail").style.display="none";
+  initMap();
+  if(mapReady){loadLayer(m);setTimeout(()=>map.resize(),50);}
+}
+byId("t-over").onclick=()=>setMode("over");
+byId("t-splits").onclick=()=>DATA.splits&&setMode("splits");
+byId("t-bouw").onclick=()=>DATA.bouw&&setMode("bouw");
+byId("t-maat").onclick=()=>DATA.maat&&setMode("maat");
+
+BOUW_BASE=DATA.bouw||null;
+loadComments().then(()=>{renderOver();if(MODE!=="over")apply();});
+if(!DATA.splits)byId("t-splits").style.display="none";
+if(!DATA.bouw)byId("t-bouw").style.display="none";
+if(!DATA.maat)byId("t-maat").style.display="none";
+loadManifest();
+</script>
+</body>
+</html>
