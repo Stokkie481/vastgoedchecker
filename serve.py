@@ -304,9 +304,9 @@ class H(BaseHTTPRequestHandler):
         for k, v in (extra or {}).items(): self.send_header(k, v)
         self.end_headers(); self.wfile.write(body)
 
-    def _file(self, path, ctype):
+    def _file(self, path, ctype, extra=None):
         if not path.exists(): return self._send(404, b"not found", "text/plain")
-        data = path.read_bytes(); self._send(200, data, ctype)
+        data = path.read_bytes(); self._send(200, data, ctype, extra)
 
     def log_message(self, *a): pass
 
@@ -314,7 +314,8 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path); p = u.path
         if p in ("/", "/index.html", "/app-online.html"):
             f = STATIC / "app-online.html"
-            return self._file(f if f.exists() else STATIC / "index.html", "text/html; charset=utf-8")
+            return self._file(f if f.exists() else STATIC / "index.html", "text/html; charset=utf-8",
+                              {"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"})
         m = re.match(r"^/tiles/([a-z]+)/(\d+)/(\d+)/(\d+)\.(\w+)$", p)
         if m:
             laag, z, x, y, ext = m.groups(); src = TILE_SRC.get(laag)
