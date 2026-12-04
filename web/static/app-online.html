@@ -434,9 +434,11 @@ async function aiSamenvatting(){
   box.innerHTML='<div class="aibusy">🤖 Claude zoekt op het web en vat samen…</div>';
   try{
     const r=await fetch(location.origin+"/api/samenvatting",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(info)});
-    const d=await r.json();
-    if(d.status==="geen_key"){box.innerHTML='<div class="aierr">Geen Claude API-key ingesteld. Klik op ⚙️ en vul je <b>Claude (Anthropic) API-key</b> in.</div>';}
-    else if(d.status!=="ok"){box.innerHTML='<div class="aierr">Niet gelukt: '+(d.toelichting||d.status||'onbekende fout').replace(/</g,'&lt;')+'</div>';}
+    let d={};try{d=await r.json();}catch(e){}
+    const esc0=s=>String(s==null?'':s).replace(/</g,'&lt;');
+    if(r.status===404||d.error==="unknown"){box.innerHTML='<div class="aierr">De server kent deze functie nog niet — je draait nog de <b>oude serve.py</b>. Sluit het zwarte venster <b>helemaal</b> en start <b>START-WINDOWS.bat</b> opnieuw, dan wordt de nieuwe serverversie geladen.</div>';}
+    else if(d.status==="geen_key"){box.innerHTML='<div class="aierr">Geen Claude API-key ingesteld. Klik op ⚙️ en vul je <b>Claude (Anthropic) API-key</b> in.</div>';}
+    else if(d.status!=="ok"){box.innerHTML='<div class="aierr">Niet gelukt (HTTP '+r.status+'): '+esc0(d.toelichting||d.status||'onbekende fout')+'</div>';}
     else{
       LAST_AI=d.samenvatting;
       const esc=s=>String(s).replace(/</g,'&lt;');
