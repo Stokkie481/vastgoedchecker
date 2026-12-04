@@ -59,6 +59,13 @@
   .catctl button{flex:1;background:#13233a;color:#9ec3f5;border:1px solid #26405f;border-radius:6px;padding:4px 6px;font-size:11px;cursor:pointer}
   .catchips{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
   .catchips.scroll{max-height:220px;overflow-y:auto;padding-right:4px}
+  .fgroup{border:1px solid var(--line);border-radius:7px;margin:6px 0;overflow:hidden}
+  .fgroup .fhead{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;padding:7px 9px;background:#11141a;font-size:12.5px;font-weight:600;color:#cfe3ff}
+  .fgroup .fhead .sub2{font-weight:400;color:var(--mut);font-size:11px}
+  .fgroup .fhead .car{margin-left:auto;font-size:10px;color:var(--mut);transition:transform .15s}
+  .fgroup.collapsed .fhead .car{transform:rotate(-90deg)}
+  .fgroup .fbody{padding:8px 9px}
+  .fgroup.collapsed .fbody{display:none}
   .catchip{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;padding:2px 0}
   .catchip b{margin-left:auto;color:var(--mut);font-weight:600}
   .seg{display:flex;gap:6px;margin:4px 0}
@@ -93,6 +100,7 @@
   #detail .links a{flex:1 1 auto;text-align:center;text-decoration:none;background:#11141a;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:11.5px;color:#cfe3ff;white-space:nowrap}
   #detail .links a:hover{border-color:#4a7fb5;color:#eaf3ff}
   #detail .links a.kad{color:#ffd9a8} #detail .links a.kad:hover{border-color:#c98a3a}
+  #detail .links a.rp{color:#bdf0c6;border-color:#2c5038} #detail .links a.rp:hover{border-color:#4ca96a;color:#e6fff0}
   #detail .srcbtn{width:100%;margin-top:7px;background:#102a1f;border:1px solid #1d4a3a;color:#aee7cd;border-radius:7px;padding:8px;font-size:12px;cursor:pointer}
   #detail .srcbtn:hover{border-color:#36c58e} #detail .srcout{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.5}
   #detail .ophaal-res{margin-top:6px}
@@ -250,7 +258,7 @@ async function fetchGeo(name){
   throw new Error("laden mislukt: "+name+" ("+err+")");
 }
 let PROV_MANIFEST=null, BOUW_BASE=null, CUR_PROV="";
-let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null;
+let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={};
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
   if(ONBACKEND){try{const r=await fetch(location.origin+"/api/comments");if(r.ok)COMMENTS=await r.json();return;}catch(e){}}
@@ -279,6 +287,14 @@ function initMap(){
 }
 function nl(n){return n==null?'–':Number(n).toLocaleString('nl');}
 function centroid(geom){let x=0,y=0,n=0;const w=c=>{if(typeof c[0]==='number'){x+=c[0];y+=c[1];n++;}else c.forEach(w)};w(geom.coordinates);return[x/n,y/n];}
+function wgs2rd(lat,lon){ // benadering Schreutelkamp & Strang van Hees (~cm nauwkeurig)
+  const dphi=0.36*(lat-52.15517440),dlam=0.36*(lon-5.38720621);
+  const R=[[0,1,190094.945],[1,1,-11832.228],[2,1,-114.221],[0,3,-32.391],[1,0,-0.705],[3,1,-2.340],[1,3,-0.608],[0,2,-0.008],[2,3,0.148]];
+  const S=[[1,0,309056.544],[0,2,3638.893],[2,0,73.077],[1,2,-157.984],[3,0,59.788],[0,1,0.433],[2,2,-6.439],[1,1,-0.032],[0,4,0.092],[1,4,-0.054]];
+  let x=155000,y=463000;
+  R.forEach(([p,q,c])=>x+=c*Math.pow(dphi,p)*Math.pow(dlam,q));
+  S.forEach(([p,q,c])=>y+=c*Math.pow(dphi,p)*Math.pow(dlam,q));
+  return[Math.round(x),Math.round(y)];}
 function locLinks(feat){
   const [lon,lat]=centroid(feat.geometry);const p=feat.properties;
   const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`;
@@ -287,12 +303,15 @@ function locLinks(feat){
   const sv=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`;
   const mp=`https://www.google.com/maps/search/?api=1&query=${q}`;
   const kad=`https://www.kadaster.nl/-/kadastraal-bericht-eigendom`;
+  const [rx,ry]=wgs2rd(lat,lon);
+  const rp=`https://www.ruimtelijkeplannen.nl/?${p.planid?('planidn='+encodeURIComponent(p.planid)+'&'):''}x=${rx}&y=${ry}`;
   return `<div class="hr"></div><div class="k" style="margin-bottom:2px">bekijk locatie</div>`+
     `<div class="links">`+
     `<a target="_blank" rel="noopener" href="${sat}">📍 Satelliet</a>`+
     `<a target="_blank" rel="noopener" href="${sv}">👁 Street View</a>`+
     `<a target="_blank" rel="noopener" href="${mp}">🗺 Maps</a>`+
     `</div>`+
+    `<div class="links"><a class="rp" target="_blank" rel="noopener" href="${rp}">📐 Open plan op Ruimtelijkeplannen.nl</a></div>`+
     `<div class="links"><a class="kad" target="_blank" rel="noopener" href="${kad}">🧾 Eigenaar opvragen bij Kadaster</a></div>`+
     `<div class="hr"></div><div class="k" style="margin-bottom:3px">gegevens ophalen (live)</div>`+
     `<button class="srcbtn ophaal" onclick="ophalenGegevens()">📥 Ophalen gegevens</button>`+
@@ -481,18 +500,19 @@ const CFG={
    legend:'<i style="background:#f0973a"></i>leeg bouwvlak · donkerder = meer leeg m²',
    s1l:"lege bouwvlakken",s2l:"m² leeg bouwrecht",
    filters:`<label>Gebied: <select id="f-prov"></select></label>
-     <label>Regio (gemeente) — klik aan/uit, combineerbaar:</label>
-     <div class="catctl"><button type="button" id="rcat-all">alle regio's</button><button type="button" id="rcat-none">niets</button></div>
-     <div id="f-rbox" class="catchips scroll"></div>
      <label>Betrouwbaarheid: <select id="f-zeker"><option value="hoog">alleen betrouwbaar (geen erf/begraafplaats)</option><option value="midden">ook twijfelgevallen tonen</option><option value="alles">toon alles (ook vals-positief)</option></select></label>
-     <label>Bestemming (klik aan/uit, combineerbaar):</label>
-     <div class="catctl"><button type="button" id="bcat-all">alles</button><button type="button" id="bcat-none">niets</button><button type="button" id="bcat-wb">alleen wonen + bedrijven</button></div>
-     <div id="f-bcatbox" class="catchips"></div>
-     <label class="chk"><input type="checkbox" id="f-bouwbest" checked/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
-     <label class="chk"><input type="checkbox" id="f-uitwerk" checked/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
-     <label>Max. % al bebouwd: <span id="v-bebp">10</span>%</label><input type="range" id="f-bebp" min="0" max="10" step="1" value="10"/>
-     <label>Min. leeg oppervlak: <span id="v-leeg">50</span> m²</label><input type="range" id="f-leeg" min="50" max="2000" step="50" value="50"/>
-     <label>Min. bouwlagen (max. toegestaan): <span id="v-mlagen">alle</span></label><input type="range" id="f-mlagen" min="0" max="10" step="1" value="0"/>`,
+     <div class="fgroup" data-fg="regio"><div class="fhead">Regio (gemeente) <span class="sub2">klik aan/uit</span><span class="car">▾</span></div><div class="fbody">
+       <div class="catctl"><button type="button" id="rcat-all">alle regio's</button><button type="button" id="rcat-none">niets</button></div>
+       <div id="f-rbox" class="catchips scroll"></div></div></div>
+     <div class="fgroup" data-fg="best"><div class="fhead">Bestemming <span class="sub2">klik aan/uit</span><span class="car">▾</span></div><div class="fbody">
+       <div class="catctl"><button type="button" id="bcat-all">alles</button><button type="button" id="bcat-none">niets</button><button type="button" id="bcat-wb">alleen wonen + bedrijven</button></div>
+       <div id="f-bcatbox" class="catchips"></div></div></div>
+     <div class="fgroup" data-fg="verfijn"><div class="fhead">Verfijnen <span class="car">▾</span></div><div class="fbody">
+       <label class="chk"><input type="checkbox" id="f-bouwbest" checked/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
+       <label class="chk"><input type="checkbox" id="f-uitwerk" checked/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
+       <label>Max. % al bebouwd: <span id="v-bebp">10</span>%</label><input type="range" id="f-bebp" min="0" max="10" step="1" value="10"/>
+       <label>Min. leeg oppervlak: <span id="v-leeg">50</span> m²</label><input type="range" id="f-leeg" min="50" max="2000" step="50" value="50"/>
+       <label>Min. bouwlagen (max. toegestaan): <span id="v-mlagen">alle</span></label><input type="range" id="f-mlagen" min="0" max="10" step="1" value="0"/></div></div>`,
    sortkey:f=>f.properties.leeg_m2||0,
    filter(f){const p=f.properties;
      if(REGIOS&&!REGIOS.has(p.regio))return false;
@@ -758,6 +778,9 @@ function renderSidebar(){const cfg=CFG[MODE];
   byId("filters").querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{fmtRange(inp);apply();}));
   byId("filters").querySelectorAll('input[type=checkbox]').forEach(inp=>inp.addEventListener("change",apply));
   byId("filters").querySelectorAll('select').forEach(sel=>{if(sel.id!=="f-prov")sel.addEventListener("change",apply);});
+  byId("filters").querySelectorAll('.fgroup').forEach(g=>{const id=g.dataset.fg;
+    if(COLLAPSED[id])g.classList.add('collapsed');
+    const hd=g.querySelector('.fhead');if(hd)hd.onclick=()=>{g.classList.toggle('collapsed');COLLAPSED[id]=g.classList.contains('collapsed');};});
 }
 
 /* ---------- export ---------- */
