@@ -1,6 +1,31 @@
 {
  "provincies": [
   {
+   "slug": "drenthe",
+   "naam": "Drenthe",
+   "n_kandidaat": 1541,
+   "n_gemeenten": 12,
+   "betrouwbaarheid": {
+    "hoog": 468,
+    "midden": 284,
+    "laag": 789
+   },
+   "per_gemeente": {
+    "Aa en Hunze": 107,
+    "Assen": 50,
+    "Borger-Odoorn": 203,
+    "Coevorden": 164,
+    "De Wolden": 11,
+    "Emmen": 522,
+    "Hoogeveen": 63,
+    "Meppel": 44,
+    "Midden-Drenthe": 100,
+    "Noordenveld": 145,
+    "Tynaarlo": 90,
+    "Westerveld": 42
+   }
+  },
+  {
    "slug": "flevoland",
    "naam": "Flevoland",
    "n_kandidaat": 414,
