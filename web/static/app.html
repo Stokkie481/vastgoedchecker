@@ -740,7 +740,7 @@ function setMode(m){
   MODE=m;selId=null;
   ["over","splits","bouw","maat"].forEach(k=>byId("t-"+k).classList.toggle("on",k===m));
   const over=byId("over");
-  if(m==="over"){over.classList.add("show");byId("note").textContent="";byId("detail").style.display="none";return;}
+  if(m==="over"){renderOver();over.classList.add("show");byId("note").textContent="";byId("detail").style.display="none";return;}
   over.classList.remove("show");
   const sm=DATA[m]&&DATA[m].summary||{};byId("note").textContent=sm.area||"";
   renderSidebar();byId("detail").style.display="none";
