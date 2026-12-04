@@ -242,9 +242,19 @@ function commentBox(p){const key=ckey(p);const ex=COMMENTS[key];const adres=(p.a
   return `<div class="hr"></div><div class="cbox"><div class="k">💬 jouw opmerking / fout</div>`+
     `<textarea id="c-text" data-key="${key}" data-adres="${adres.replace(/"/g,'&quot;')}" placeholder="Wat klopt niet / waar op letten? (bv. 'is begraafplaats', 'erf al bebouwd', 'wordt al gebouwd')">${ex?String(ex.tekst).replace(/</g,'&lt;'):''}</textarea>`+
     `<div class="crow"><button onclick="saveComment()">Opslaan</button><span id="c-status" class="cstat"></span></div></div>`;}
+function lsSaveFavs(){try{localStorage.setItem("vc_favs",JSON.stringify(FAVS));}catch(e){}}
+async function beSaveFav(key,snap,verwijder){if(!ONBACKEND)return;
+  try{await fetch(location.origin+"/api/favorieten",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(verwijder?{key,verwijder:true}:{key,fav:snap})});}catch(e){}}
 async function loadFavs(){
-  if(ONBACKEND){try{const r=await fetch(location.origin+"/api/favorieten");if(r.ok){FAVS=await r.json();updateFavCount();return;}}catch(e){}}
-  try{FAVS=JSON.parse(localStorage.getItem("vc_favs")||"{}");}catch(e){FAVS={};}
+  let be={},loc={};
+  try{loc=JSON.parse(localStorage.getItem("vc_favs")||"{}");}catch(e){loc={};}
+  if(ONBACKEND){try{const r=await fetch(location.origin+"/api/favorieten");if(r.ok)be=await r.json();}catch(e){}}
+  // samenvoegen: union van browser-opslag + backend (overleven elke update)
+  FAVS=Object.assign({},loc,be);
+  lsSaveFavs();                                   // browser-kopie altijd bijwerken
+  if(ONBACKEND){const beKeys=new Set(Object.keys(be));   // favorieten die alleen lokaal stonden alsnog naar backend
+    for(const k of Object.keys(FAVS)){if(!beKeys.has(k))await beSaveFav(k,FAVS[k],false);}}
   updateFavCount();}
 function favSnapshot(feat){const p=feat.properties;const [lon,lat]=centroid(feat.geometry);
   let titel,meta;
@@ -256,16 +266,13 @@ function isFav(p){return !!FAVS[MODE+":"+(p[CFG[MODE].idprop])];}
 async function toggleFav(){
   if(!SELFEAT)return;const snap=favSnapshot(SELFEAT);const key=snap.key;const was=!!FAVS[key];
   if(was)delete FAVS[key];else FAVS[key]=snap;
-  if(ONBACKEND){try{await fetch(location.origin+"/api/favorieten",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(was?{key,verwijder:true}:{key,fav:snap})});}catch(e){}}
-  else localStorage.setItem("vc_favs",JSON.stringify(FAVS));
+  lsSaveFavs();beSaveFav(key,snap,was);
   const bt=byId("fav-btn");if(bt){bt.classList.toggle("on",!was);bt.innerHTML=(!was?'★ Favoriet':'☆ Maak favoriet');}
   updateFavCount();apply();}
 function updateFavCount(){const n=Object.keys(FAVS).length;const b=byId("fav-tab");if(b)b.innerHTML=`⭐ Favorieten${n?(' ('+n+')'):''}`;}
 const MODE_LABEL={splits:'🏠 Splitsbaar',bouw:'🧱 Bouwvlak',maat:'🏥 Maatschappelijk'};
 async function delFav(key){delete FAVS[key];
-  if(ONBACKEND){try{await fetch(location.origin+"/api/favorieten",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,verwijder:true})});}catch(e){}}
-  else localStorage.setItem("vc_favs",JSON.stringify(FAVS));
+  lsSaveFavs();beSaveFav(key,null,true);
   updateFavCount();renderFavPanel();apply();}
 function favGoto(key){const f=FAVS[key];if(!f)return;
   if(MODE!==f.mode&&DATA[f.mode]){byId("fav-panel").classList.remove("show");
