@@ -249,7 +249,7 @@ async function fetchGeo(name){
   throw new Error("laden mislukt: "+name+" ("+err+")");
 }
 let PROV_MANIFEST=null, BOUW_BASE=null, CUR_PROV="";
-let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null;
+let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null;
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
   if(ONBACKEND){try{const r=await fetch(location.origin+"/api/comments");if(r.ok)COMMENTS=await r.json();return;}catch(e){}}
@@ -482,6 +482,9 @@ const CFG={
    filters:`<label>Gebied: <select id="f-prov"></select></label>
      <label>Regio (gemeente): <select id="f-regio"></select></label>
      <label>Betrouwbaarheid: <select id="f-zeker"><option value="hoog">alleen betrouwbaar (geen erf/begraafplaats)</option><option value="midden">ook twijfelgevallen tonen</option><option value="alles">toon alles (ook vals-positief)</option></select></label>
+     <label>Bestemming (klik aan/uit, combineerbaar):</label>
+     <div class="catctl"><button type="button" id="bcat-all">alles</button><button type="button" id="bcat-none">niets</button><button type="button" id="bcat-wb">alleen wonen + bedrijven</button></div>
+     <div id="f-bcatbox" class="catchips"></div>
      <label class="chk"><input type="checkbox" id="f-bouwbest" checked/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
      <label class="chk"><input type="checkbox" id="f-uitwerk" checked/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
      <label>Max. % al bebouwd: <span id="v-bebp">10</span>%</label><input type="range" id="f-bebp" min="0" max="10" step="1" value="10"/>
@@ -495,6 +498,7 @@ const CFG={
      if(z==='hoog'&&p.betrouwbaarheid!=='hoog')return false;
      if(z==='midden'&&p.betrouwbaarheid==='laag')return false;
      if(byId("f-bouwbest")&&byId("f-bouwbest").checked&&p.functie_type==='niet-bouw')return false;
+     if(BOUWCATS&&!BOUWCATS.has(bouwCat(p.bestemming)))return false;
      if(byId("f-uitwerk")&&byId("f-uitwerk").checked&&p.uit_te_werken)return false;
      if((p.bebouwing_pct||0)>+byId("f-bebp").value)return false;
      if((p.leeg_m2||0)<+byId("f-leeg").value)return false;
@@ -569,6 +573,23 @@ function catChips(){const feats=(DATA.maat&&DATA.maat.fc.features)||[];const n={
   return cats.map(c=>`<label class="catchip"><input type="checkbox" class="catck" value="${c}" checked/> ${c} <b>${n[c]}</b></label>`).join('');}
 function refreshCats(){const box=byId("f-catbox");if(!box){MAATCATS=null;return;}
   MAATCATS=new Set([...box.querySelectorAll('.catck:checked')].map(c=>c.value));}
+const BCAT_ORDER=["Wonen","Bedrijven","Gemengd","Detailhandel/horeca","Maatschappelijk","Recreatie/sport","Agrarisch","Groen/natuur","Overig"];
+function bouwCat(b){b=(b||'').toLowerCase();
+  if(/woon|wonen/.test(b))return'Wonen';
+  if(/bedrijf|bedrijventerrein|kantoor|industrie/.test(b))return'Bedrijven';
+  if(/gemengd|centrum/.test(b))return'Gemengd';
+  if(/detailhandel|horeca|winkel/.test(b))return'Detailhandel/horeca';
+  if(/maatschappelijk/.test(b))return'Maatschappelijk';
+  if(/recreatie|sport|cultuur|ontspanning/.test(b))return'Recreatie/sport';
+  if(/agrarisch|tuinbouw|glastuinbouw/.test(b))return'Agrarisch';
+  if(/groen|natuur|water|bos|park/.test(b))return'Groen/natuur';
+  return'Overig';}
+function bouwCatChips(){const feats=(DATA.bouw&&DATA.bouw.fc&&DATA.bouw.fc.features)||[];const n={};
+  feats.forEach(f=>{const c=bouwCat(f.properties.bestemming);n[c]=(n[c]||0)+1;});
+  const cats=Object.keys(n).sort((a,b)=>{const ia=BCAT_ORDER.indexOf(a),ib=BCAT_ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  return cats.map(c=>`<label class="catchip"><input type="checkbox" class="bcatck" value="${c}" checked/> ${c} <b>${n[c]}</b></label>`).join('');}
+function refreshBouwCats(){const box=byId("f-bcatbox");if(!box){BOUWCATS=null;return;}
+  BOUWCATS=new Set([...box.querySelectorAll('.bcatck:checked')].map(c=>c.value));}
 
 /* ---------- overzicht ---------- */
 function renderOver(){
@@ -700,6 +721,14 @@ function renderSidebar(){const cfg=CFG[MODE];
     if(byId("cat-none"))byId("cat-none").onclick=()=>setAll(false);
     if(byId("cat-zw"))byId("cat-zw").onclick=()=>{cbox.querySelectorAll('.catck').forEach(c=>c.checked=(c.value==='zorg + wonen'));refreshCats();apply();};
   } else {MAATCATS=null;}
+  const bbox=byId("f-bcatbox");
+  if(bbox){bbox.innerHTML=bouwCatChips();refreshBouwCats();
+    bbox.querySelectorAll('.bcatck').forEach(ck=>ck.addEventListener("change",()=>{refreshBouwCats();apply();}));
+    const setAllB=v=>{bbox.querySelectorAll('.bcatck').forEach(c=>c.checked=v);refreshBouwCats();apply();};
+    if(byId("bcat-all"))byId("bcat-all").onclick=()=>setAllB(true);
+    if(byId("bcat-none"))byId("bcat-none").onclick=()=>setAllB(false);
+    if(byId("bcat-wb"))byId("bcat-wb").onclick=()=>{bbox.querySelectorAll('.bcatck').forEach(c=>c.checked=(c.value==='Wonen'||c.value==='Bedrijven'));refreshBouwCats();apply();};
+  } else {BOUWCATS=null;}
   byId("filters").querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{fmtRange(inp);apply();}));
   byId("filters").querySelectorAll('input[type=checkbox]').forEach(inp=>inp.addEventListener("change",apply));
   byId("filters").querySelectorAll('select').forEach(sel=>{if(sel.id!=="f-prov")sel.addEventListener("change",apply);});
