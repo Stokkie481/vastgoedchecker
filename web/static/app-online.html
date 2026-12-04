@@ -58,6 +58,7 @@
   .catctl{display:flex;gap:6px;margin:4px 0 6px}
   .catctl button{flex:1;background:#13233a;color:#9ec3f5;border:1px solid #26405f;border-radius:6px;padding:4px 6px;font-size:11px;cursor:pointer}
   .catchips{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+  .catchips.scroll{max-height:220px;overflow-y:auto;padding-right:4px}
   .catchip{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;padding:2px 0}
   .catchip b{margin-left:auto;color:var(--mut);font-weight:600}
   .seg{display:flex;gap:6px;margin:4px 0}
@@ -249,7 +250,7 @@ async function fetchGeo(name){
   throw new Error("laden mislukt: "+name+" ("+err+")");
 }
 let PROV_MANIFEST=null, BOUW_BASE=null, CUR_PROV="";
-let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null;
+let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null;
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
   if(ONBACKEND){try{const r=await fetch(location.origin+"/api/comments");if(r.ok)COMMENTS=await r.json();return;}catch(e){}}
@@ -480,7 +481,9 @@ const CFG={
    legend:'<i style="background:#f0973a"></i>leeg bouwvlak · donkerder = meer leeg m²',
    s1l:"lege bouwvlakken",s2l:"m² leeg bouwrecht",
    filters:`<label>Gebied: <select id="f-prov"></select></label>
-     <label>Regio (gemeente): <select id="f-regio"></select></label>
+     <label>Regio (gemeente) — klik aan/uit, combineerbaar:</label>
+     <div class="catctl"><button type="button" id="rcat-all">alle regio's</button><button type="button" id="rcat-none">niets</button></div>
+     <div id="f-rbox" class="catchips scroll"></div>
      <label>Betrouwbaarheid: <select id="f-zeker"><option value="hoog">alleen betrouwbaar (geen erf/begraafplaats)</option><option value="midden">ook twijfelgevallen tonen</option><option value="alles">toon alles (ook vals-positief)</option></select></label>
      <label>Bestemming (klik aan/uit, combineerbaar):</label>
      <div class="catctl"><button type="button" id="bcat-all">alles</button><button type="button" id="bcat-none">niets</button><button type="button" id="bcat-wb">alleen wonen + bedrijven</button></div>
@@ -492,8 +495,7 @@ const CFG={
      <label>Min. bouwlagen (max. toegestaan): <span id="v-mlagen">alle</span></label><input type="range" id="f-mlagen" min="0" max="10" step="1" value="0"/>`,
    sortkey:f=>f.properties.leeg_m2||0,
    filter(f){const p=f.properties;
-     const r=byId("f-regio")?byId("f-regio").value:'';
-     if(r&&p.regio!==r)return false;
+     if(REGIOS&&!REGIOS.has(p.regio))return false;
      const z=byId("f-zeker")?byId("f-zeker").value:'hoog';
      if(z==='hoog'&&p.betrouwbaarheid!=='hoog')return false;
      if(z==='midden'&&p.betrouwbaarheid==='laag')return false;
@@ -680,8 +682,13 @@ function fmtRange(inp){const id=inp.id.slice(2);const sp=byId("v-"+id);if(!sp||i
   else if(id==="woz")v=(+v<=0)?"alle":("€ "+nl(+v));
   else if(id==="ppm2")v=(+v<=0)?"alle":("€ "+nl(+v)+"/m²");
   sp.textContent=v;}
-function regioOpts(){const set=new Set((DATA.bouw&&DATA.bouw.fc.features||[]).map(f=>f.properties.regio).filter(Boolean));
-  return `<option value="">alle regio's</option>`+[...set].sort().map(r=>`<option value="${r}">${r}</option>`).join('');}
+function regioChips(){const n={};((DATA.bouw&&DATA.bouw.fc.features)||[]).forEach(f=>{const r=f.properties.regio;if(r)n[r]=(n[r]||0)+1;});
+  const regs=Object.keys(n).sort();
+  if(!regs.length)return'';
+  return regs.map(r=>`<label class="catchip"><input type="checkbox" class="rck" value="${r}" checked/> ${r} <b>${n[r]}</b></label>`).join('');}
+function refreshRegios(){const box=byId("f-rbox");if(!box){REGIOS=null;return;}
+  const all=[...box.querySelectorAll('.rck')],on=[...box.querySelectorAll('.rck:checked')];
+  REGIOS=(on.length===all.length)?null:new Set(on.map(c=>c.value));}
 function provOpts(){
   let o=`<option value="">${BOUW_BASE?('ingebouwd ('+((BOUW_BASE.summary&&BOUW_BASE.summary.area)||'basis')+')'):'—'}</option>`;
   (PROV_MANIFEST||[]).forEach(p=>{o+=`<option value="${p.slug}">${p.naam} (${nl(p.n_kandidaat)})</option>`;});
@@ -712,7 +719,13 @@ function renderSidebar(){const cfg=CFG[MODE];
   byId("sub").innerHTML=cfg.sub;byId("s1l").textContent=cfg.s1l;byId("s2l").textContent=cfg.s2l;
   byId("legend").innerHTML=cfg.legend;byId("filters").innerHTML=cfg.filters;
   const psel=byId("f-prov");if(psel){psel.innerHTML=provOpts();psel.value=CUR_PROV;psel.addEventListener("change",()=>loadProvincie(psel.value));}
-  const rsel=byId("f-regio");if(rsel)rsel.innerHTML=regioOpts();
+  const rbox=byId("f-rbox");
+  if(rbox){rbox.innerHTML=regioChips();refreshRegios();
+    rbox.querySelectorAll('.rck').forEach(ck=>ck.addEventListener("change",()=>{refreshRegios();apply();}));
+    const setAllR=v=>{rbox.querySelectorAll('.rck').forEach(c=>c.checked=v);refreshRegios();apply();};
+    if(byId("rcat-all"))byId("rcat-all").onclick=()=>setAllR(true);
+    if(byId("rcat-none"))byId("rcat-none").onclick=()=>setAllR(false);
+  } else {REGIOS=null;}
   const cbox=byId("f-catbox");
   if(cbox){cbox.innerHTML=catChips();refreshCats();
     cbox.querySelectorAll('.catck').forEach(ck=>ck.addEventListener("change",()=>{refreshCats();apply();}));
