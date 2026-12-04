@@ -101,6 +101,26 @@
   #detail .links a:hover{border-color:#4a7fb5;color:#eaf3ff}
   #detail .links a.kad{color:#ffd9a8} #detail .links a.kad:hover{border-color:#c98a3a}
   #detail .links a.rp{color:#bdf0c6;border-color:#2c5038} #detail .links a.rp:hover{border-color:#4ca96a;color:#e6fff0}
+  .favbtn{display:block;width:100%;margin:2px 0 8px;background:#1a1407;border:1px solid #5c4a1e;color:#f0c86a;border-radius:7px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .favbtn:hover{border-color:#d4a53a}
+  .favbtn.on{background:#3a2c0c;border-color:#e0b24d;color:#ffe29a}
+  .favtab{background:#241a06;border:1px solid #5c4a1e;color:#f0c86a;border-radius:7px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+  .favtab:hover{border-color:#d4a53a;color:#ffe29a}
+  #fav-panel{position:absolute;top:52px;right:10px;width:320px;max-height:calc(100vh - 70px);overflow-y:auto;background:#0d1016;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:40;display:none;padding:10px}
+  #fav-panel.show{display:block}
+  .favhead{display:flex;align-items:center;margin-bottom:8px;color:#f0c86a;font-size:14px}
+  .favclose{margin-left:auto;cursor:pointer;color:var(--mut);font-size:15px;padding:0 4px}
+  .favempty{color:var(--mut);font-size:12px;padding:10px 4px;line-height:1.5}
+  .favrow{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:7px;background:#11141a}
+  .favhd{display:flex;align-items:center;margin-bottom:3px}
+  .favmode{font-size:10.5px;color:var(--mut);background:#1a2030;border-radius:5px;padding:1px 6px}
+  .favdel{margin-left:auto;background:none;border:none;cursor:pointer;font-size:13px;opacity:.65}.favdel:hover{opacity:1}
+  .favttl{font-weight:600;font-size:12.5px;color:#eaf0f8}
+  .favmeta{font-size:11px;color:var(--mut);margin:1px 0 6px}
+  .favrow .links{margin:0}
+  .favlink{flex:1 1 auto;text-align:center;text-decoration:none;background:#0d1016;border:1px solid var(--line);border-radius:6px;padding:5px 6px;font-size:11px;color:#cfe3ff;cursor:pointer;white-space:nowrap}
+  .favlink:hover{border-color:#4a7fb5}
+  .favlink.rp{color:#bdf0c6;border-color:#2c5038}
   #detail .srcbtn{width:100%;margin-top:7px;background:#102a1f;border:1px solid #1d4a3a;color:#aee7cd;border-radius:7px;padding:8px;font-size:12px;cursor:pointer}
   #detail .srcbtn:hover{border-color:#36c58e} #detail .srcout{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.5}
   #detail .ophaal-res{margin-top:6px}
@@ -137,8 +157,10 @@
   <button id="t-bouw">🧱 Lege bouwvlakken</button>
   <button id="t-maat">🏥 Maatschappelijk</button>
   <span class="note" id="note"></span>
-  <span class="gear" id="open-settings" title="API-keys / instellingen" style="margin-left:auto;font-size:17px">⚙️</span>
+  <button id="fav-tab" class="favtab" onclick="toggleFavPanel()" style="margin-left:auto">⭐ Favorieten</button>
+  <span class="gear" id="open-settings" title="API-keys / instellingen" style="font-size:17px">⚙️</span>
 </div>
+<div id="fav-panel"><div class="favhead"><b>⭐ Favorieten</b><span class="favclose" onclick="document.getElementById('fav-panel').classList.remove('show')">✕</span></div><div id="fav-list"></div></div>
 <div class="modal-bg" id="settings-bg">
   <div class="modal">
     <h3>API-keys &amp; instellingen</h3>
@@ -258,7 +280,7 @@ async function fetchGeo(name){
   throw new Error("laden mislukt: "+name+" ("+err+")");
 }
 let PROV_MANIFEST=null, BOUW_BASE=null, CUR_PROV="";
-let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={};
+let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={}, FAVS={}, SELFEAT=null;
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
   if(ONBACKEND){try{const r=await fetch(location.origin+"/api/comments");if(r.ok)COMMENTS=await r.json();return;}catch(e){}}
@@ -278,6 +300,55 @@ function commentBox(p){const key=ckey(p);const ex=COMMENTS[key];const adres=(p.a
   return `<div class="hr"></div><div class="cbox"><div class="k">💬 jouw opmerking / fout</div>`+
     `<textarea id="c-text" data-key="${key}" data-adres="${adres.replace(/"/g,'&quot;')}" placeholder="Wat klopt niet / waar op letten? (bv. 'is begraafplaats', 'erf al bebouwd', 'wordt al gebouwd')">${ex?String(ex.tekst).replace(/</g,'&lt;'):''}</textarea>`+
     `<div class="crow"><button onclick="saveComment()">Opslaan</button><span id="c-status" class="cstat"></span></div></div>`;}
+async function loadFavs(){
+  if(ONBACKEND){try{const r=await fetch(location.origin+"/api/favorieten");if(r.ok){FAVS=await r.json();updateFavCount();return;}}catch(e){}}
+  try{FAVS=JSON.parse(localStorage.getItem("vc_favs")||"{}");}catch(e){FAVS={};}
+  updateFavCount();}
+function favSnapshot(feat){const p=feat.properties;const [lon,lat]=centroid(feat.geometry);
+  let titel,meta;
+  if(MODE==="splits"){titel=p.adres||'pand';meta=`${nl(p.opp_m2)} m² · nu ${p.huidige_eenheden} eenh · ~${nl(p.realistisch_eenheden)} woningen`;}
+  else if(MODE==="bouw"){titel=(p.bestemming||'bouwvlak');meta=`${nl(p.leeg_m2)} m² leeg${p.max_lagen?(' · '+p.max_lagen+' lagen'):''}${p.potentieel_bvo_m2?(' · ~'+nl(p.potentieel_bvo_m2)+' m² bvo'):''}`;}
+  else {titel=p.adres||'pand';meta=`${p.categorie||''} · ${nl(p.opp_m2||p.footprint_m2)} m²`;}
+  return {key:ckey(p),mode:MODE,titel,meta,regio:p.regio||p.buurt||p.woonplaats||'',lon,lat,planid:p.planid||'',adres:p.adres||''};}
+function isFav(p){return !!FAVS[MODE+":"+(p[CFG[MODE].idprop])];}
+async function toggleFav(){
+  if(!SELFEAT)return;const snap=favSnapshot(SELFEAT);const key=snap.key;const was=!!FAVS[key];
+  if(was)delete FAVS[key];else FAVS[key]=snap;
+  if(ONBACKEND){try{await fetch(location.origin+"/api/favorieten",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(was?{key,verwijder:true}:{key,fav:snap})});}catch(e){}}
+  else localStorage.setItem("vc_favs",JSON.stringify(FAVS));
+  const bt=byId("fav-btn");if(bt){bt.classList.toggle("on",!was);bt.innerHTML=(!was?'★ Favoriet':'☆ Maak favoriet');}
+  updateFavCount();apply();}
+function updateFavCount(){const n=Object.keys(FAVS).length;const b=byId("fav-tab");if(b)b.innerHTML=`⭐ Favorieten${n?(' ('+n+')'):''}`;}
+const MODE_LABEL={splits:'🏠 Splitsbaar',bouw:'🧱 Bouwvlak',maat:'🏥 Maatschappelijk'};
+async function delFav(key){delete FAVS[key];
+  if(ONBACKEND){try{await fetch(location.origin+"/api/favorieten",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,verwijder:true})});}catch(e){}}
+  else localStorage.setItem("vc_favs",JSON.stringify(FAVS));
+  updateFavCount();renderFavPanel();apply();}
+function favGoto(key){const f=FAVS[key];if(!f)return;
+  if(MODE!==f.mode&&DATA[f.mode]){byId("fav-panel").classList.remove("show");
+    const go=()=>{if(map){map.flyTo({center:[f.lon,f.lat],zoom:17});}};
+    // wissel modus, dan vliegen
+    setMode(f.mode);setTimeout(go,600);return;}
+  byId("fav-panel").classList.remove("show");
+  if(map){map.flyTo({center:[f.lon,f.lat],zoom:17});}}
+function renderFavPanel(){const wrap=byId("fav-list");if(!wrap)return;
+  const keys=Object.keys(FAVS);
+  if(!keys.length){wrap.innerHTML='<div class="favempty">Nog geen favorieten. Klik op een pand/kavel en kies <b>★ Maak favoriet</b>.</div>';return;}
+  // sorteer nieuwste eerst
+  keys.sort((a,b)=>String(FAVS[b].ts||'').localeCompare(String(FAVS[a].ts||'')));
+  wrap.innerHTML=keys.map(k=>{const f=FAVS[k];
+    const [rx,ry]=wgs2rd(f.lat,f.lon);
+    const rp=`https://www.ruimtelijkeplannen.nl/?${f.planid?('planidn='+encodeURIComponent(f.planid)+'&'):''}x=${rx}&y=${ry}`;
+    const mp=`https://www.google.com/maps/@${f.lat},${f.lon},19z/data=!3m1!1e3`;
+    return `<div class="favrow"><div class="favhd"><span class="favmode">${MODE_LABEL[f.mode]||f.mode}</span><button class="favdel" title="verwijderen" onclick="delFav('${k}')">🗑</button></div>`+
+      `<div class="favttl">${(f.titel||'?')}</div>`+
+      `<div class="favmeta">${f.regio?(f.regio+' · '):''}${f.meta||''}</div>`+
+      `<div class="links"><button class="favlink" onclick="favGoto('${k}')">📍 Op kaart</button>`+
+      `<a class="favlink" target="_blank" rel="noopener" href="${mp}">🗺 Maps</a>`+
+      `<a class="favlink rp" target="_blank" rel="noopener" href="${rp}">📐 Ruimtelijke plannen</a></div></div>`;}).join('');}
+function toggleFavPanel(){const p=byId("fav-panel");const show=!p.classList.contains("show");
+  if(show)renderFavPanel();p.classList.toggle("show",show);}
 function initMap(){
   if(map)return;
   map=new maplibregl.Map({container:"map",style:{version:8,sources:{bg:{type:"raster",tiles:topo.tiles,tileSize:256,attribution:topo.attr}},layers:[{id:"bg",type:"raster",source:"bg"}]},center:[4.47,51.92],zoom:12});
@@ -466,7 +537,7 @@ const CFG={
    stat1:fs=>fs.filter(f=>String(f.properties.mag_splitsen||'').startsWith('ja')).length,
    stat2:fs=>nl(fs.reduce((s,f)=>s+(+f.properties.extra_realistisch||0),0)),
    item(p){const v=verdict(p),n=p.realistisch_eenheden==null?p.potentieel_studios:p.realistisch_eenheden;
-     return `<b><span class="dotc" style="background:${v.c}"></span>${p.adres||'onbekend'}${p.profiel_sterk?' ⭐':''}${p.anomalie_1eenheid?' 🔍':''}${p.rijksmonument?' 🏛':''}${COMMENTS[ckey(p)]?' 💬':''}</b><span class="pill" style="background:#143a2c;color:#7fe3bd">~${n} woningen</span><div class="m">${nl(p.opp_m2)} m² · ${p.lagen_schatting} lagen · nu ${p.huidige_eenheden} eenh · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
+     return `<b><span class="dotc" style="background:${v.c}"></span>${p.adres||'onbekend'}${p.profiel_sterk?' ⭐':''}${p.anomalie_1eenheid?' 🔍':''}${p.rijksmonument?' 🏛':''}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#143a2c;color:#7fe3bd">~${n} woningen</span><div class="m">${nl(p.opp_m2)} m² · ${p.lagen_schatting} lagen · nu ${p.huidige_eenheden} eenh · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
    detail(p){const v=verdict(p),legal=(p.mag_splitsen&&!String(p.mag_splitsen).startsWith('regels'));
      const ps=p.profiel_score;const pc=ps>=80?'#e0b24d':(ps>=65?'#9ec3f5':'#8a94a2');
      return `<h3>${p.adres||'onbekend'}${p.profiel_sterk?' ⭐':''}</h3>`+
@@ -529,7 +600,7 @@ const CFG={
    stat1:fs=>fs.length,
    stat2:fs=>nl(fs.reduce((s,f)=>s+(+f.properties.leeg_m2||0),0)),
    item(p){const bc={hoog:'#39b36a',midden:'#e0a33a',laag:'#c0564f'}[p.betrouwbaarheid]||'#888';
-     return `<b><span class="dotc" style="background:${bc}"></span>${p.bestemming||'bouwvlak'}${p.uit_te_werken?' ⏳':''}${COMMENTS[ckey(p)]?' 💬':''}</b><span class="pill" style="background:#3a2c14;color:#f0c58a">${nl(p.leeg_m2)} m²</span><div class="m">${p.regio?(p.regio+' · '):''}${p.bebouwing_pct}% bebouwd${p.max_lagen?(' · '+p.max_lagen+' lagen'):''}${p.potentieel_bvo_m2?(' · ~'+nl(p.potentieel_bvo_m2)+' m² bvo'):''}</div>${(p.twijfel_redenen&&p.twijfel_redenen.length)?`<div class="m" style="color:#d9915a">⚠ ${p.twijfel_redenen.join(' · ')}</div>`:''}`;},
+     return `<b><span class="dotc" style="background:${bc}"></span>${p.bestemming||'bouwvlak'}${p.uit_te_werken?' ⏳':''}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#3a2c14;color:#f0c58a">${nl(p.leeg_m2)} m²</span><div class="m">${p.regio?(p.regio+' · '):''}${p.bebouwing_pct}% bebouwd${p.max_lagen?(' · '+p.max_lagen+' lagen'):''}${p.potentieel_bvo_m2?(' · ~'+nl(p.potentieel_bvo_m2)+' m² bvo'):''}</div>${(p.twijfel_redenen&&p.twijfel_redenen.length)?`<div class="m" style="color:#d9915a">⚠ ${p.twijfel_redenen.join(' · ')}</div>`:''}`;},
    detail(p){const bl={hoog:'betrouwbaar — lege bouwkavel',midden:'twijfelgeval — controleer handmatig',laag:'waarschijnlijk vals-positief'}[p.betrouwbaarheid]||'';
      const bc={hoog:'#39b36a',midden:'#e0a33a',laag:'#c0564f'}[p.betrouwbaarheid]||'#888';
      return `<h3>${p.bestemming||'Bouwvlak'}</h3>`+
@@ -571,7 +642,7 @@ const CFG={
    stat1:fs=>fs.length,
    stat2:fs=>nl(fs.reduce((s,f)=>s+(+f.properties.opp_m2||0),0)),
    item(p){const cc={zorg:'#e0666b',onderwijs:'#e0b24d','bijeenkomst (kerk/buurthuis)':'#b58af0',sport:'#36c58e',wonen:'#5bd6b0',kantoor:'#8a94a2'}[p.categorie]||'#6aa3f0';
-     return `<b><span class="dotc" style="background:${cc}"></span>${p.adres||'onbekend'}${COMMENTS[ckey(p)]?' 💬':''}</b><span class="pill" style="background:#13233a;color:#9ec3f5">${p.categorie}</span><div class="m">${p.opp_m2?(nl(p.opp_m2)+' m²'):(nl(p.footprint_m2)+' m² grondvlak')}${p.n_eenheden?(' · '+p.n_eenheden+' eenh'):''}${p.bouwjaar?(' · bj '+p.bouwjaar):''} · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
+     return `<b><span class="dotc" style="background:${cc}"></span>${p.adres||'onbekend'}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#13233a;color:#9ec3f5">${p.categorie}</span><div class="m">${p.opp_m2?(nl(p.opp_m2)+' m²'):(nl(p.footprint_m2)+' m² grondvlak')}${p.n_eenheden?(' · '+p.n_eenheden+' eenh'):''}${p.bouwjaar?(' · bj '+p.bouwjaar):''} · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
    detail(p){const cc={zorg:'#e0666b',onderwijs:'#e0b24d','bijeenkomst (kerk/buurthuis)':'#b58af0',sport:'#36c58e',wonen:'#5bd6b0',kantoor:'#8a94a2'}[p.categorie]||'#6aa3f0';
      return `<h3>${p.adres||'Maatschappelijk pand'}</h3>`+
        `<div><span class="k">plaats</span> ${p.woonplaats||'Rotterdam'} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
@@ -690,9 +761,12 @@ function apply(){
 }
 function select(id,feat){const cfg=CFG[MODE];selId=id;feat=feat||DATA[MODE].fc.features.find(f=>f.properties[cfg.idprop]===id);
   if(!feat)return;map.fitBounds(bbox(feat.geometry),{padding:160,maxZoom:19});
-  const [slon,slat]=centroid(feat.geometry);SELLOC={lon:slon,lat:slat,adres:feat.properties.adres||null};
+  const [slon,slat]=centroid(feat.geometry);SELLOC={lon:slon,lat:slat,adres:feat.properties.adres||null};SELFEAT=feat;
+  const fav=isFav(feat.properties);
   const d=byId("detail");d.style.display="block";
-  d.innerHTML=`<span class="close" onclick="document.getElementById('detail').style.display='none'">✕</span>`+cfg.detail(feat.properties)+locLinks(feat)+commentBox(feat.properties);}
+  d.innerHTML=`<span class="close" onclick="document.getElementById('detail').style.display='none'">✕</span>`+
+    `<button id="fav-btn" class="favbtn${fav?' on':''}" onclick="toggleFav()">${fav?'★ Favoriet':'☆ Maak favoriet'}</button>`+
+    cfg.detail(feat.properties)+locLinks(feat)+commentBox(feat.properties);}
 
 function fmtRange(inp){const id=inp.id.slice(2);const sp=byId("v-"+id);if(!sp||inp.type!=="range")return;
   let v=inp.value;
@@ -836,6 +910,7 @@ byId("t-bouw").onclick=()=>DATA.bouw&&setMode("bouw");
 byId("t-maat").onclick=()=>DATA.maat&&setMode("maat");
 
 BOUW_BASE=DATA.bouw||null;
+loadFavs();
 loadComments().then(()=>{renderOver();if(MODE!=="over")apply();});
 if(!DATA.splits)byId("t-splits").style.display="none";
 if(!DATA.bouw)byId("t-bouw").style.display="none";

@@ -36,6 +36,19 @@ def _save_comments(d):
         return True
     except Exception: return False
 
+FAVORIETEN_FILE = ROOT / "data" / "favorieten.json"  # jouw favoriete panden/kavels (lokaal op schijf)
+
+def _load_favs():
+    try: return json.loads(FAVORIETEN_FILE.read_text("utf-8"))
+    except Exception: return {}
+
+def _save_favs(d):
+    try:
+        FAVORIETEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        FAVORIETEN_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=2), "utf-8")
+        return True
+    except Exception: return False
+
 BAG = "https://api.pdok.nl/kadaster/bag/ogc/v2"
 BRK = "https://api.pdok.nl/kadaster/brk-kadastrale-kaart/ogc/v1"
 RCE = "https://api.pdok.nl/rce/beschermde-gebieden-cultuurhistorie/ogc/v1"  # open rijksmonumenten
@@ -333,6 +346,8 @@ class H(BaseHTTPRequestHandler):
                                     "provider": RUNTIME.get("eigenaar_provider", "")})
         if p == "/api/comments":
             return self._send(200, _load_comments())
+        if p == "/api/favorieten":
+            return self._send(200, _load_favs())
         # provincie-datasets (lege bouwvlakken, on-demand geladen)
         mp = re.match(r"^/provincies/([a-z0-9\-]+\.(?:geojson|json))$", p)
         if mp:
@@ -378,6 +393,20 @@ class H(BaseHTTPRequestHandler):
             else:
                 store.pop(key, None)
             _save_comments(store)
+            return self._send(200, {"ok": True, "n": len(store)})
+        if p == "/api/favorieten":
+            try: d = json.loads(raw or b"{}")
+            except Exception: return self._send(400, {"error": "bad json"})
+            key = (d.get("key") or "").strip()
+            if not key: return self._send(400, {"error": "geen key"})
+            store = _load_favs()
+            if d.get("verwijder"):
+                store.pop(key, None)
+            else:
+                fav = d.get("fav") or {}
+                fav["ts"] = fav.get("ts") or time.strftime("%Y-%m-%dT%H:%M:%S")
+                store[key] = fav
+            _save_favs(store)
             return self._send(200, {"ok": True, "n": len(store)})
         if p == "/api/ophalen":
             try: d = json.loads(raw or b"{}")
