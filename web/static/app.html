@@ -743,8 +743,25 @@ function loadLayer(m){
   apply();
 }
 function current(){const cfg=CFG[MODE];return DATA[MODE].fc.features.filter(f=>cfg.filter(f));}
+let FSTATE=null;   // onthouden filterstand (bouw) zodat gebied wisselen niet reset
+function captureFilters(){if(MODE!=="bouw")return;const g=id=>byId(id);const box=byId("f-bcatbox");
+  FSTATE={zeker:g("f-zeker")?g("f-zeker").value:undefined,
+    bouwbest:g("f-bouwbest")?g("f-bouwbest").checked:undefined,
+    uitwerk:g("f-uitwerk")?g("f-uitwerk").checked:undefined,
+    bebp:g("f-bebp")?g("f-bebp").value:undefined,leeg:g("f-leeg")?g("f-leeg").value:undefined,mlagen:g("f-mlagen")?g("f-mlagen").value:undefined,
+    bcatsOff:box?[...box.querySelectorAll('.bcatck')].filter(c=>!c.checked).map(c=>c.value):null,
+    regioOn:(REGIOS?[...REGIOS]:null)};}
+function restoreFilters(){if(MODE!=="bouw"||!FSTATE)return;const g=id=>byId(id);
+  if(FSTATE.zeker!=null&&g("f-zeker"))g("f-zeker").value=FSTATE.zeker;
+  if(FSTATE.bouwbest!=null&&g("f-bouwbest"))g("f-bouwbest").checked=FSTATE.bouwbest;
+  if(FSTATE.uitwerk!=null&&g("f-uitwerk"))g("f-uitwerk").checked=FSTATE.uitwerk;
+  [["f-bebp",FSTATE.bebp],["f-leeg",FSTATE.leeg],["f-mlagen",FSTATE.mlagen]].forEach(([id,v])=>{if(v!=null&&g(id)){g(id).value=v;fmtRange(g(id));}});
+  if(FSTATE.bcatsOff){const off=new Set(FSTATE.bcatsOff);const box=byId("f-bcatbox");if(box){box.querySelectorAll('.bcatck').forEach(c=>c.checked=!off.has(c.value));refreshBouwCats();}}
+  if(FSTATE.regioOn){const on=new Set(FSTATE.regioOn);const rbox=byId("f-rbox");
+    if(rbox){const chips=[...rbox.querySelectorAll('.rck')];
+      if(chips.some(c=>on.has(c.value))){chips.forEach(c=>c.checked=on.has(c.value));refreshRegios();}}}}
 function apply(){
-  if(MODE==="over")return;const cfg=CFG[MODE];const fs=current();
+  if(MODE==="over")return;captureFilters();const cfg=CFG[MODE];const fs=current();
   if(map.getSource("data"))map.getSource("data").setData({type:"FeatureCollection",features:fs});
   byId("s1").textContent=cfg.stat1(fs);byId("s2").textContent=cfg.stat2(fs);
   const list=byId("list");list.innerHTML="";
@@ -847,6 +864,7 @@ function renderSidebar(){const cfg=CFG[MODE];
   byId("filters").querySelectorAll('.fgroup').forEach(g=>{const id=g.dataset.fg;
     if(COLLAPSED[id])g.classList.add('collapsed');
     const hd=g.querySelector('.fhead');if(hd)hd.onclick=()=>{g.classList.toggle('collapsed');COLLAPSED[id]=g.classList.contains('collapsed');};});
+  restoreFilters();   // onthouden filterstand terugzetten na herbouw (bv. na gebied wisselen)
 }
 
 /* ---------- export ---------- */
