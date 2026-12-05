@@ -45,6 +45,37 @@
    }
   },
   {
+   "slug": "frysl-n",
+   "naam": "Fryslân",
+   "n_kandidaat": 2620,
+   "n_gemeenten": 18,
+   "betrouwbaarheid": {
+    "hoog": 907,
+    "midden": 211,
+    "laag": 1502
+   },
+   "per_gemeente": {
+    "Achtkarspelen": 179,
+    "Ameland": 301,
+    "Dantumadiel": 130,
+    "De Fryske Marren": 241,
+    "Harlingen": 29,
+    "Heerenveen": 32,
+    "Leeuwarden": 153,
+    "Noardeast-Fryslân": 358,
+    "Ooststellingwerf": 50,
+    "Opsterland": 105,
+    "Schiermonnikoog": 11,
+    "Smallingerland": 84,
+    "Súdwest-Fryslân": 185,
+    "Terschelling": 65,
+    "Tytsjerksteradiel": 206,
+    "Vlieland": 8,
+    "Waadhoeke": 214,
+    "Weststellingwerf": 269
+   }
+  },
+  {
    "slug": "groningen",
    "naam": "Groningen",
    "n_kandidaat": 2134,
