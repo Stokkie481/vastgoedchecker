@@ -194,6 +194,44 @@
    }
   },
   {
+   "slug": "utrecht",
+   "naam": "Utrecht",
+   "n_kandidaat": 1998,
+   "n_gemeenten": 25,
+   "betrouwbaarheid": {
+    "hoog": 739,
+    "midden": 490,
+    "laag": 769
+   },
+   "per_gemeente": {
+    "Amersfoort": 131,
+    "Baarn": 18,
+    "Bunnik": 46,
+    "Bunschoten": 49,
+    "De Bilt": 37,
+    "De Ronde Venen": 267,
+    "Eemnes": 19,
+    "Houten": 75,
+    "IJsselstein": 50,
+    "Leusden": 17,
+    "Lopik": 4,
+    "Montfoort": 13,
+    "Nieuwegein": 24,
+    "Oudewater": 14,
+    "Renswoude": 55,
+    "Rhenen": 38,
+    "Soest": 63,
+    "Stichtse Vecht": 259,
+    "Utrecht": 190,
+    "Utrechtse Heuvelrug": 142,
+    "Veenendaal": 32,
+    "Vijfheerenlanden": 164,
+    "Wijk bij Duurstede": 44,
+    "Woudenberg": 69,
+    "Zeist": 178
+   }
+  },
+  {
    "slug": "zeeland",
    "naam": "Zeeland",
    "n_kandidaat": 2840,
