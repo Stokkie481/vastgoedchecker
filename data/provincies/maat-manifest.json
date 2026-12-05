@@ -1,0 +1,136 @@
+{
+ "provincies": [
+  {
+   "slug": "maat-drenthe",
+   "naam": "Drenthe",
+   "n_pand": 3419,
+   "per_gemeente": {
+    "Aa en Hunze": 150,
+    "Assen": 119,
+    "Borger-Odoorn": 150,
+    "Coevorden": 225,
+    "De Wolden": 10,
+    "Emmen": 715,
+    "Hoogeveen": 340,
+    "Meppel": 524,
+    "Midden-Drenthe": 359,
+    "Noordenveld": 508,
+    "Tynaarlo": 183,
+    "Westerveld": 136
+   },
+   "per_categorie": {
+    "geen verblijfsobject": 1804,
+    "wonen": 629,
+    "bijeenkomst (kerk/buurthuis)": 319,
+    "overig": 179,
+    "onderwijs": 166,
+    "zorg (instelling)": 129,
+    "industrie": 64,
+    "kantoor": 57,
+    "sport": 33,
+    "zorg + wonen": 18,
+    "winkel": 15,
+    "logies": 3,
+    "cel": 3
+   }
+  },
+  {
+   "slug": "maat-flevoland",
+   "naam": "Flevoland",
+   "n_pand": 1079,
+   "per_gemeente": {
+    "Almere": 476,
+    "Dronten": 100,
+    "Lelystad": 20,
+    "Noordoostpolder": 321,
+    "Urk": 132,
+    "Zeewolde": 30
+   },
+   "per_categorie": {
+    "geen verblijfsobject": 350,
+    "onderwijs": 163,
+    "wonen": 163,
+    "bijeenkomst (kerk/buurthuis)": 162,
+    "overig": 100,
+    "zorg (instelling)": 45,
+    "sport": 41,
+    "kantoor": 35,
+    "zorg + wonen": 9,
+    "industrie": 8,
+    "winkel": 3
+   }
+  },
+  {
+   "slug": "maat-frysl-n",
+   "naam": "Fryslân",
+   "n_pand": 5575,
+   "per_gemeente": {
+    "Achtkarspelen": 126,
+    "Ameland": 20,
+    "Dantumadiel": 173,
+    "De Fryske Marren": 285,
+    "Harlingen": 93,
+    "Heerenveen": 342,
+    "Leeuwarden": 1388,
+    "Noardeast-Fryslân": 492,
+    "Ooststellingwerf": 107,
+    "Opsterland": 316,
+    "Schiermonnikoog": 41,
+    "Smallingerland": 535,
+    "Súdwest-Fryslân": 693,
+    "Terschelling": 17,
+    "Tytsjerksteradiel": 243,
+    "Vlieland": 81,
+    "Waadhoeke": 388,
+    "Weststellingwerf": 235
+   },
+   "per_categorie": {
+    "geen verblijfsobject": 2488,
+    "wonen": 1056,
+    "bijeenkomst (kerk/buurthuis)": 695,
+    "overig": 503,
+    "onderwijs": 302,
+    "zorg (instelling)": 138,
+    "industrie": 132,
+    "kantoor": 130,
+    "sport": 59,
+    "zorg + wonen": 36,
+    "winkel": 20,
+    "logies": 15,
+    "cel": 1
+   }
+  },
+  {
+   "slug": "maat-groningen",
+   "naam": "Groningen",
+   "n_pand": 4745,
+   "per_gemeente": {
+    "Eemsdelta": 1092,
+    "Groningen": 892,
+    "Het Hogeland": 317,
+    "Midden-Groningen": 471,
+    "Oldambt": 468,
+    "Pekela": 208,
+    "Stadskanaal": 245,
+    "Veendam": 229,
+    "Westerkwartier": 577,
+    "Westerwolde": 246
+   },
+   "per_categorie": {
+    "geen verblijfsobject": 2079,
+    "wonen": 1153,
+    "bijeenkomst (kerk/buurthuis)": 551,
+    "overig": 378,
+    "onderwijs": 230,
+    "kantoor": 101,
+    "zorg (instelling)": 101,
+    "winkel": 44,
+    "industrie": 38,
+    "sport": 34,
+    "zorg + wonen": 28,
+    "logies": 7,
+    "cel": 1
+   }
+  }
+ ]
+}
