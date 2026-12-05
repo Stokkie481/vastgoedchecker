@@ -1,0 +1,187 @@
+{
+ "gebieden": [
+  {
+   "slug": "splits-groot-amsterdam",
+   "naam": "Groot Amsterdam",
+   "n_kandidaat": 27185,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Amsterdam": 18263,
+    "Amstelveen": 3218,
+    "Zaanstad": 917,
+    "Haarlemmermeer": 906,
+    "Gooise Meren": 779,
+    "Ouder-Amstel": 710,
+    "Aalsmeer": 594,
+    "Almere": 469,
+    "Diemen": 372,
+    "De Ronde Venen": 328,
+    "Wijdemeren": 149,
+    "Waterland": 116,
+    "Landsmeer": 97,
+    "Oostzaan": 93,
+    "Hilversum": 71,
+    "Uithoorn": 67,
+    "Stichtse Vecht": 36
+   }
+  },
+  {
+   "slug": "splits-groot-den-haag",
+   "naam": "Groot Den Haag",
+   "n_kandidaat": 41640,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "'s-Gravenhage": 23301,
+    "Delft": 3445,
+    "Leidschendam-Voorburg": 3276,
+    "Rijswijk": 2926,
+    "Wassenaar": 2342,
+    "Pijnacker-Nootdorp": 1810,
+    "Westland": 1687,
+    "Lansingerland": 909,
+    "Voorschoten": 897,
+    "Zoetermeer": 631,
+    "Midden-Delfland": 295,
+    "Leiden": 118,
+    "Rotterdam": 3
+   }
+  },
+  {
+   "slug": "splits-groot-utrecht",
+   "naam": "Groot Utrecht",
+   "n_kandidaat": 16804,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Utrecht": 9460,
+    "Nieuwegein": 1638,
+    "Houten": 1428,
+    "De Bilt": 1236,
+    "Zeist": 1200,
+    "IJsselstein": 741,
+    "Stichtse Vecht": 663,
+    "Bunnik": 253,
+    "Montfoort": 75,
+    "Woerden": 67,
+    "Lopik": 43
+   }
+  },
+  {
+   "slug": "splits-groot-haarlem",
+   "naam": "Groot Haarlem",
+   "n_kandidaat": 12947,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Haarlem": 6504,
+    "Bloemendaal": 2032,
+    "Heemstede": 1872,
+    "Haarlemmermeer": 1819,
+    "Velsen": 595,
+    "Hillegom": 73,
+    "Zandvoort": 51,
+    "Noordwijk": 1
+   }
+  },
+  {
+   "slug": "splits-groot-eindhoven",
+   "naam": "Groot Eindhoven",
+   "n_kandidaat": 8559,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Eindhoven": 4823,
+    "Helmond": 1039,
+    "Veldhoven": 730,
+    "Geldrop-Mierlo": 528,
+    "Nuenen, Gerwen en Nederwetten": 422,
+    "Best": 411,
+    "Waalre": 340,
+    "Heeze-Leende": 88,
+    "Laarbeek": 84,
+    "Son en Breugel": 82,
+    "Eersel": 12
+   }
+  },
+  {
+   "slug": "splits-groot-alkmaar",
+   "naam": "Groot Alkmaar",
+   "n_kandidaat": 3749,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Alkmaar": 1686,
+    "Dijk en Waard": 863,
+    "Bergen (NH.)": 352,
+    "Castricum": 328,
+    "Heiloo": 278,
+    "Koggenland": 150,
+    "Opmeer": 43,
+    "Schagen": 39,
+    "Purmerend": 10
+   }
+  },
+  {
+   "slug": "splits-nijmegen",
+   "naam": "Nijmegen",
+   "n_kandidaat": 7531,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Nijmegen": 7531
+   }
+  },
+  {
+   "slug": "splits-amersfoort",
+   "naam": "Amersfoort",
+   "n_kandidaat": 5172,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Amersfoort": 5172
+   }
+  },
+  {
+   "slug": "splits-s-hertogenbosch",
+   "naam": "'s-Hertogenbosch",
+   "n_kandidaat": 3768,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "'s-Hertogenbosch": 3768
+   }
+  },
+  {
+   "slug": "splits-tilburg",
+   "naam": "Tilburg",
+   "n_kandidaat": 3501,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Tilburg": 3501
+   }
+  },
+  {
+   "slug": "splits-alkmaar",
+   "naam": "Alkmaar",
+   "n_kandidaat": 1691,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Alkmaar": 1691
+   }
+  },
+  {
+   "slug": "splits-nieuwegein",
+   "naam": "Nieuwegein",
+   "n_kandidaat": 1638,
+   "n_mag": 0,
+   "gemodelleerd": false,
+   "per_gemeente": {
+    "Nieuwegein": 1638
+   }
+  }
+ ]
+}

@@ -299,7 +299,14 @@ async function fetchGeo(name){
   for(const u of urls){try{const r=await fetch(u);if(r.ok)return await r.json();err=r.status;}catch(e){err=e;}}
   throw new Error("laden mislukt: "+name+" ("+err+")");
 }
-let PROV_MANIFEST=null, BOUW_BASE=null, CUR_PROV="";
+/* on-demand gebieden per modus: ingebouwde "basis" (BASE, uit __DATA__) + manifest met extra gebieden */
+const MANIFESTS={bouw:null,splits:null,maat:null};
+const MANFILE={bouw:"manifest.json",splits:"splits-manifest.json",maat:"maat-manifest.json"};
+const BASE={bouw:null,splits:null,maat:null};   // de ingebouwde ""-dataset
+const CUR={bouw:"",splits:"",maat:""};          // huidig geselecteerde slug per modus
+const TELKEY={bouw:"n_kandidaat",splits:"n_kandidaat",maat:"n_pand"};
+const GEBLABEL={bouw:"Gebied",splits:"Stad / regio",maat:"Provincie"};
+const ALLLABEL={bouw:"⭐ Alle gebieden",splits:"⭐ Alle steden",maat:"⭐ Heel Nederland"};
 let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={}, FAVS={}, SELFEAT=null;
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
@@ -624,7 +631,8 @@ const CFG={
    line:"#0b0d11",
    legend:'<i style="background:#36c58e"></i>mag splitsen + los verkopen<br/><i style="background:#e0b24d"></i>check bestemming<br/><i style="background:#e0666b"></i>te klein<br/><i style="background:#8a94a2"></i>niet gemodelleerd',
    s1l:"mag splitsen",s2l:"realistische extra woningen",
-   filters:`<label class="chk"><input type="checkbox" id="f-ja" checked/> alleen mag splitsen + los verkopen</label>
+   filters:`<label>Stad / regio: <select id="f-prov"></select></label>
+     <label class="chk"><input type="checkbox" id="f-ja"/> alleen mag splitsen + los verkopen <span class="sub2">(alleen Rotterdam gemodelleerd)</span></label>
      <label class="chk"><input type="checkbox" id="f-woon"/> alleen met woonbestemming</label>
      <label class="chk"><input type="checkbox" id="f-anom"/> 🔍 alleen groot pand met 1 eenheid (mogelijk verborgen splitsing)</label>
      <label>Voordeuren / eenheden nu: <select id="f-eenh"><option value="">alle</option><option value="1">1</option><option value="2">2</option><option value="3+">3 of meer</option></select></label>
@@ -741,12 +749,13 @@ const CFG={
  },
  maat:{
    title:"🏥 Maatschappelijk",accent:"#6aa3f0",key:"maatschappelijk",idprop:"pand_id",
-   sub:"Alle panden met een <b>maatschappelijke bestemming</b> in <b>Rotterdam</b> (IMRO · BAG). Zorg, onderwijs, bijeenkomst (kerk/buurthuis), sport e.d. — met oppervlak, bouwjaar en gebruiksdoel. Screening op open data.",
+   sub:"Alle panden met een <b>maatschappelijke bestemming</b> in de <b>gekozen provincie</b> (IMRO · BAG). Zorg, onderwijs, bijeenkomst (kerk/buurthuis), sport e.d. — met oppervlak, bouwjaar en gebruiksdoel. Screening op open data.",
    fill:["match",["get","categorie"],"zorg","#e0666b","onderwijs","#e0b24d","bijeenkomst (kerk/buurthuis)","#b58af0","sport","#36c58e","wonen","#5bd6b0","kantoor","#8a94a2","#6aa3f0"],
    line:"#0b1b33",
    legend:'<i style="background:#e0666b"></i>zorg · <i style="background:#e0b24d"></i>onderwijs · <i style="background:#b58af0"></i>bijeenkomst · <i style="background:#6aa3f0"></i>overig',
    s1l:"maatschappelijke panden",s2l:"m² gebruiksoppervlak",
-   filters:`<label>Functies — vink aan welke je wílt zien:</label>
+   filters:`<label>Provincie: <select id="f-prov"></select></label>
+     <label>Functies — vink aan welke je wílt zien:</label>
      <div class="catctl"><button type="button" id="cat-all">alles</button><button type="button" id="cat-none">niets</button><button type="button" id="cat-zw">alleen zorg + wonen</button></div>
      <div id="f-catbox" class="catchips"></div>
      <label>Min. oppervlak: <span id="v-mopp">0</span> m²</label><input type="range" id="f-mopp" min="0" max="5000" step="100" value="0"/>
@@ -766,7 +775,7 @@ const CFG={
      return `<b><span class="dotc" style="background:${cc}"></span>${p.adres||'onbekend'}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#13233a;color:#9ec3f5">${p.categorie}</span><div class="m">${p.opp_m2?(nl(p.opp_m2)+' m²'):(nl(p.footprint_m2)+' m² grondvlak')}${p.n_eenheden?(' · '+p.n_eenheden+' eenh'):''}${p.bouwjaar?(' · bj '+p.bouwjaar):''} · ${p.buurt||'?'}${p.prijs_per_m2_buurt?(' · €'+nl(p.prijs_per_m2_buurt)+'/m²'):''}</div>`;},
    detail(p){const cc={zorg:'#e0666b',onderwijs:'#e0b24d','bijeenkomst (kerk/buurthuis)':'#b58af0',sport:'#36c58e',wonen:'#5bd6b0',kantoor:'#8a94a2'}[p.categorie]||'#6aa3f0';
      return `<h3>${p.adres||'Maatschappelijk pand'}</h3>`+
-       `<div><span class="k">plaats</span> ${p.woonplaats||'Rotterdam'} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
+       `<div><span class="k">plaats</span> ${p.woonplaats||p.gemeente||''} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
        `<div class="verdict" style="background:${cc}22;border:1px solid ${cc}66;color:${cc}">${p.categorie}</div>`+
        (p.gebruiksdoel?`<div><span class="k">gebruiksdoel (BAG)</span> ${p.gebruiksdoel}</div>`:'')+
        `<div><span class="k">gebruiksoppervlak</span> ${p.opp_m2?(nl(p.opp_m2)+' m²'):'onbekend'} · grondvlak ${nl(p.footprint_m2)} m²</div>`+
@@ -925,49 +934,63 @@ function regioChips(){const n={};((DATA.bouw&&DATA.bouw.fc.features)||[]).forEac
 function refreshRegios(){const box=byId("f-rbox");if(!box){REGIOS=null;return;}
   const all=[...box.querySelectorAll('.rck')],on=[...box.querySelectorAll('.rck:checked')];
   REGIOS=(on.length===all.length)?null:new Set(on.map(c=>c.value));}
-function provOpts(){
-  let o=`<option value="">${BOUW_BASE?('ingebouwd ('+((BOUW_BASE.summary&&BOUW_BASE.summary.area)||'basis')+')'):'—'}</option>`;
-  const M=PROV_MANIFEST||[];
-  if(M.length>1){const tot=M.reduce((s,p)=>s+(+p.n_kandidaat||0),0);o+=`<option value="__ALL__">⭐ Alle gebieden (${nl(tot)})</option>`;}
-  M.forEach(p=>{o+=`<option value="${p.slug}">${p.naam} (${nl(p.n_kandidaat)})</option>`;});
+function provOpts(mode){const M=MANIFESTS[mode]||[];const base=BASE[mode];
+  let o=`<option value="">${base?('ingebouwd ('+((base.summary&&base.summary.area)||'basis')+')'):'— kies gebied —'}</option>`;
+  if(M.length>1){const tot=M.reduce((s,p)=>s+(+p[TELKEY[mode]]||+p.n_kandidaat||0),0);o+=`<option value="__ALL__">${ALLLABEL[mode]} (${nl(tot)})</option>`;}
+  M.forEach(p=>{const n=p[TELKEY[mode]]!=null?p[TELKEY[mode]]:p.n_kandidaat;o+=`<option value="${p.slug}">${p.naam} (${nl(n)})</option>`;});
   return o;}
-async function loadManifest(){
-  try{const d=await fetchGeo("manifest.json");PROV_MANIFEST=d.provincies||[];
-    if(PROV_MANIFEST.length){byId("t-bouw").style.display="";
-      if(MODE==="bouw"){const ps=byId("f-prov");if(ps){ps.innerHTML=provOpts();ps.value=CUR_PROV;}}}
-  }catch(e){}}
-async function loadSplits(){
-  const slug=DATA.splits&&DATA.splits.ondemand;if(!slug)return;
-  byId("note").textContent="⏳ splitsbare panden laden ("+((DATA.splits.summary&&DATA.splits.summary.area)||slug)+")…";
-  DATA.splits.fc=await fetchGeo(slug+".geojson");delete DATA.splits.ondemand;
+function aggSummary(mode,feats,area){
+  const per={};let leeg=0;
+  feats.forEach(f=>{const p=f.properties,rg=p.regio||p.gemeente||'?';per[rg]=(per[rg]||0)+1;leeg+=(+p.leeg_m2||0);});
+  const s={area,n_kandidaat:feats.length,per_regio:per,per_gemeente:per};
+  if(mode==="bouw")s.totaal_leeg_m2=Math.round(leeg);
+  if(mode==="maat")s.n_pand=feats.length;
+  return s;}
+async function loadManifests(){
+  await Promise.all(["bouw","splits","maat"].map(async mode=>{
+    try{const d=await fetchGeo(MANFILE[mode]);MANIFESTS[mode]=d.gebieden||d.provincies||[];}
+    catch(e){MANIFESTS[mode]=[];}
+  }));
+  [["bouw","t-bouw"],["splits","t-splits"],["maat","t-maat"]].forEach(([mode,tab])=>{
+    if(((MANIFESTS[mode]&&MANIFESTS[mode].length)||BASE[mode])&&byId(tab))byId(tab).style.display="";
+  });
+  const ps=byId("f-prov");if(ps){ps.innerHTML=provOpts(MODE);ps.value=CUR[MODE]||"";}
 }
-async function loadProvincie(slug){const note=byId("note");
-  if(!slug){if(BOUW_BASE){DATA.bouw=BOUW_BASE;CUR_PROV="";}}
-  else if(slug==="__ALL__"){try{
-    const M=PROV_MANIFEST||[];
-    note.textContent="⏳ alle gebieden laden ("+M.length+" provincies, kan even duren)…";
+// zorg dat DATA[mode].fc geladen is voor de huidige selectie CUR[mode]
+async function ensureData(mode){
+  let slug=CUR[mode]||"";const note=byId("note");
+  if(!slug){ // ingebouwde basis
+    if(BASE[mode]){DATA[mode]=BASE[mode];
+      if(DATA[mode].ondemand&&!DATA[mode].fc){
+        note.textContent="⏳ "+GEBLABEL[mode].toLowerCase()+" laden…";
+        DATA[mode].fc=await fetchGeo(DATA[mode].ondemand+".geojson");delete DATA[mode].ondemand;}
+      return;}
+    const M0=MANIFESTS[mode]||[];if(M0.length){slug=M0[0].slug;CUR[mode]=slug;}else return;}
+  if(DATA[mode]&&DATA[mode].__slug===slug&&DATA[mode].fc)return; // al geladen
+  if(slug==="__ALL__"){
+    const M=MANIFESTS[mode]||[];
+    note.textContent="⏳ alle gebieden laden ("+M.length+", kan even duren)…";
     const fcs=await Promise.all(M.map(p=>fetchGeo(p.slug+".geojson")));
     const feats=[];fcs.forEach(fc=>{(fc.features||[]).forEach(f=>feats.push(f));});
-    const fc={type:"FeatureCollection",features:feats};
-    const per={};let leeg=0;
-    feats.forEach(f=>{const p=f.properties,rg=p.regio||p.gemeente||'?';per[rg]=(per[rg]||0)+1;leeg+=(+p.leeg_m2||0);});
-    DATA.bouw={fc,summary:{area:"Alle gebieden",n_kandidaat:feats.length,totaal_leeg_m2:Math.round(leeg),per_regio:per}};
-    CUR_PROV=slug;
-  }catch(e){note.textContent="⚠ kon niet alle gebieden laden";return;}}
-  else{try{note.textContent="⏳ "+slug+" laden…";
+    DATA[mode]={fc:{type:"FeatureCollection",features:feats},summary:aggSummary(mode,feats,ALLLABEL[mode].replace(/^\S+\s/,'')),__slug:slug};
+  }else{
+    note.textContent="⏳ "+slug+" laden…";
     const fc=await fetchGeo(slug+".geojson");
-    const per={};let leeg=0;
-    fc.features.forEach(f=>{const p=f.properties,rg=p.regio||p.gemeente||slug;per[rg]=(per[rg]||0)+1;leeg+=(+p.leeg_m2||0);});
-    const man=(PROV_MANIFEST||[]).find(p=>p.slug===slug)||{};
-    DATA.bouw={fc,summary:{area:man.naam||slug,n_kandidaat:fc.features.length,totaal_leeg_m2:Math.round(leeg),per_regio:per}};
-    CUR_PROV=slug;
-  }catch(e){note.textContent="⚠ kon "+slug+" niet laden";return;}}
-  renderSidebar();if(mapReady)loadLayer("bouw");else apply();
-  note.textContent=(DATA.bouw.summary&&DATA.bouw.summary.area)||"";}
+    const man=(MANIFESTS[mode]||[]).find(p=>p.slug===slug)||{};
+    DATA[mode]={fc,summary:aggSummary(mode,fc.features,man.naam||slug),__slug:slug};
+  }
+}
+// gebruiker koos een ander gebied in de dropdown
+async function loadGebied(mode,slug){const note=byId("note");
+  CUR[mode]=slug;
+  try{await ensureData(mode);}
+  catch(e){note.textContent="⚠ kon gebied niet laden";return;}
+  renderSidebar();if(mapReady)loadLayer(mode);else apply();
+  note.textContent=(DATA[mode]&&DATA[mode].summary&&DATA[mode].summary.area)||"";}
 function renderSidebar(){const cfg=CFG[MODE];
   byId("sub").innerHTML=cfg.sub;byId("s1l").textContent=cfg.s1l;byId("s2l").textContent=cfg.s2l;
   byId("legend").innerHTML=cfg.legend;byId("filters").innerHTML=cfg.filters;
-  const psel=byId("f-prov");if(psel){psel.innerHTML=provOpts();psel.value=CUR_PROV;psel.addEventListener("change",()=>loadProvincie(psel.value));}
+  const psel=byId("f-prov");if(psel){psel.innerHTML=provOpts(MODE);psel.value=CUR[MODE]||"";psel.addEventListener("change",()=>loadGebied(MODE,psel.value));}
   const rbox=byId("f-rbox");
   if(rbox){rbox.innerHTML=regioChips();refreshRegios();
     rbox.querySelectorAll('.rck').forEach(ck=>ck.addEventListener("change",()=>{refreshRegios();apply();}));
@@ -1034,9 +1057,9 @@ byId("s-save").onclick=async()=>{
 
 /* ---------- mode-switch ---------- */
 function setMode(m){
-  if(m==="splits"&&DATA.splits&&DATA.splits.ondemand&&!DATA.splits.fc){
-    byId("t-splits").classList.add("on");
-    loadSplits().then(()=>setMode("splits")).catch(()=>{byId("note").textContent="⚠ kon splitsbare panden niet laden";});
+  if((m==="splits"||m==="maat"||m==="bouw")&&!(DATA[m]&&DATA[m].fc)&&(BASE[m]||(MANIFESTS[m]&&MANIFESTS[m].length))){
+    byId("t-"+m).classList.add("on");
+    ensureData(m).then(()=>setMode(m)).catch(()=>{byId("note").textContent="⚠ kon data niet laden";});
     return;
   }
   MODE=m;selId=null;
@@ -1050,17 +1073,19 @@ function setMode(m){
   if(mapReady){loadLayer(m);setTimeout(()=>map.resize(),50);}
 }
 byId("t-over").onclick=()=>setMode("over");
-byId("t-splits").onclick=()=>DATA.splits&&setMode("splits");
-byId("t-bouw").onclick=()=>DATA.bouw&&setMode("bouw");
-byId("t-maat").onclick=()=>DATA.maat&&setMode("maat");
+byId("t-splits").onclick=()=>setMode("splits");
+byId("t-bouw").onclick=()=>setMode("bouw");
+byId("t-maat").onclick=()=>setMode("maat");
 
-BOUW_BASE=DATA.bouw||null;
+// ingebouwde basis-datasets vastleggen (worden de ""-optie in de gebied-dropdown)
+BASE.bouw=DATA.bouw||null; BASE.splits=DATA.splits||null; BASE.maat=DATA.maat||null;
 loadFavs();
 loadComments().then(()=>{renderOver();if(MODE!=="over")apply();});
-if(!DATA.splits)byId("t-splits").style.display="none";
-if(!DATA.bouw)byId("t-bouw").style.display="none";
-if(!DATA.maat)byId("t-maat").style.display="none";
-loadManifest();
+// tab eerst verbergen als er geen ingebouwde data is; loadManifests toont 'm weer zodra er een manifest is
+if(!BASE.splits)byId("t-splits").style.display="none";
+if(!BASE.bouw)byId("t-bouw").style.display="none";
+if(!BASE.maat)byId("t-maat").style.display="none";
+loadManifests();
 </script>
 </body>
 </html>
