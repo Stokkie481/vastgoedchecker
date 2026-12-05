@@ -347,6 +347,40 @@
    }
   },
   {
+   "slug": "maat-zeeland",
+   "naam": "Zeeland",
+   "n_pand": 2869,
+   "per_gemeente": {
+    "Borsele": 130,
+    "Goes": 414,
+    "Hulst": 293,
+    "Kapelle": 124,
+    "Middelburg": 533,
+    "Noord-Beveland": 70,
+    "Reimerswaal": 214,
+    "Schouwen-Duiveland": 216,
+    "Sluis": 138,
+    "Terneuzen": 98,
+    "Tholen": 169,
+    "Veere": 340,
+    "Vlissingen": 130
+   },
+   "per_categorie": {
+    "geen verblijfsobject": 1147,
+    "wonen": 680,
+    "overig": 330,
+    "bijeenkomst (kerk/buurthuis)": 325,
+    "onderwijs": 126,
+    "zorg (instelling)": 78,
+    "kantoor": 65,
+    "industrie": 32,
+    "sport": 30,
+    "winkel": 23,
+    "zorg + wonen": 21,
+    "logies": 12
+   }
+  },
+  {
    "slug": "maat-zuid-holland",
    "naam": "Zuid-Holland",
    "n_pand": 18595,
