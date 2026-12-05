@@ -156,6 +156,44 @@
    }
   },
   {
+   "slug": "overijssel",
+   "naam": "Overijssel",
+   "n_kandidaat": 3940,
+   "n_gemeenten": 25,
+   "betrouwbaarheid": {
+    "hoog": 979,
+    "midden": 1155,
+    "laag": 1806
+   },
+   "per_gemeente": {
+    "Almelo": 149,
+    "Borne": 94,
+    "Dalfsen": 87,
+    "Deventer": 375,
+    "Dinkelland": 89,
+    "Enschede": 317,
+    "Haaksbergen": 40,
+    "Hardenberg": 215,
+    "Hellendoorn": 46,
+    "Hengelo (O)": 234,
+    "Hof van Twente": 284,
+    "Kampen": 134,
+    "Losser": 147,
+    "Oldenzaal": 29,
+    "Olst-Wijhe": 249,
+    "Ommen": 25,
+    "Raalte": 502,
+    "Rijssen-Holten": 82,
+    "Staphorst": 134,
+    "Steenwijkerland": 173,
+    "Tubbergen": 145,
+    "Twenterand": 98,
+    "Wierden": 38,
+    "Zwartewaterland": 80,
+    "Zwolle": 174
+   }
+  },
+  {
    "slug": "zeeland",
    "naam": "Zeeland",
    "n_kandidaat": 2840,
