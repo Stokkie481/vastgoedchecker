@@ -125,6 +125,32 @@
    }
   },
   {
+   "slug": "zeeland",
+   "naam": "Zeeland",
+   "n_kandidaat": 2840,
+   "n_gemeenten": 13,
+   "betrouwbaarheid": {
+    "hoog": 351,
+    "midden": 811,
+    "laag": 1678
+   },
+   "per_gemeente": {
+    "Borsele": 53,
+    "Goes": 116,
+    "Hulst": 388,
+    "Kapelle": 92,
+    "Middelburg": 137,
+    "Noord-Beveland": 21,
+    "Reimerswaal": 262,
+    "Schouwen-Duiveland": 226,
+    "Sluis": 308,
+    "Terneuzen": 309,
+    "Tholen": 235,
+    "Veere": 647,
+    "Vlissingen": 46
+   }
+  },
+  {
    "slug": "zuid-holland",
    "naam": "Zuid-Holland",
    "n_kandidaat": 5545,
