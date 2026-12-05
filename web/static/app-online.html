@@ -696,7 +696,7 @@ const CFG={
        <div id="f-bcatbox" class="catchips"></div></div></div>
      <div class="fgroup" data-fg="verfijn"><div class="fhead">Verfijnen <span class="car">▾</span></div><div class="fbody">
        <label class="chk"><input type="checkbox" id="f-bouwbest"/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
-       <label class="chk"><input type="checkbox" id="f-uitwerk" checked/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
+       <label class="chk"><input type="checkbox" id="f-uitwerk"/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
        <label>Max. % al bebouwd: <span id="v-bebp">10</span>%</label><input type="range" id="f-bebp" min="0" max="10" step="1" value="10"/>
        <label>Min. leeg oppervlak: <span id="v-leeg">50</span> m²</label><input type="range" id="f-leeg" min="50" max="2000" step="50" value="50"/>
        <label>Min. bouwlagen (max. toegestaan): <span id="v-mlagen">alle</span></label><input type="range" id="f-mlagen" min="0" max="10" step="1" value="0"/></div></div>`,
@@ -724,6 +724,7 @@ const CFG={
        (bl?`<div class="verdict" style="background:${bc}22;border:1px solid ${bc}66;color:${bc}">${bl}</div>`:'')+
        ((p.twijfel_redenen&&p.twijfel_redenen.length)?`<div><span class="k">let op</span> ${p.twijfel_redenen.join('; ')}</div>`:'')+
        `<div><span class="k">bestemming-type</span> ${p.functie_type==='bouw'?'bouwbestemming':(p.functie_type==='twijfel'?'mogelijk bouw (maatschappelijk/overig)':'geen bouwbestemming')}</div>`+
+       (p.bron==='bestemmingsvlak'?`<div class="verdict" style="background:#6aa3f022;border:1px solid #6aa3f066;color:#6aa3f0">↔ ruimer gevonden — bouwbestemming zónder apart getekend bouwvlak. Het bouwrecht zit in de bestemming; controleer extra zorgvuldig (vorm/omvang indicatief).</div>`:'')+
        (p.bestemming_naam?`<div><span class="k">bestemming (plan)</span> ${p.bestemming_naam}</div>`:'')+
        (p.uit_te_werken?`<div class="verdict" style="background:#e0a33a22;border:1px solid #e0a33a66;color:#e0a33a">⏳ "Uit te werken" — toekomstig woongebied. De gemeente moet eerst een <b>uitwerkingsplan</b> vaststellen vóór hier direct bouwrecht ontstaat. Geen quick win.</div>`:'')+
        `<div><span class="k">leeg oppervlak</span> ${nl(p.leeg_m2)} m² van ${nl(p.bouwvlak_m2)} m² bouwvlak (${p.bebouwing_pct}% bebouwd)</div>`+
@@ -732,7 +733,7 @@ const CFG={
        (p.potentieel_bvo_m2?`<div><span class="k">indicatief potentieel</span> ~${nl(p.potentieel_bvo_m2)} m² bvo</div>`:'')+
        `<div class="hr"></div><div><span class="k">percelen</span> ${(p.percelen||[]).map(q=>q.aanduiding).filter(Boolean).join(', ')||'–'}</div>`+
        `<div><span class="k">plan</span> ${p.planid||'?'}</div>`;},
-   csv:["regio","bestemming","bestemming_naam","uit_te_werken","functie_type","betrouwbaarheid","leeg_m2","bouwvlak_m2","bebouwing_pct","max_bouwhoogte_m","max_lagen","max_bebouwing_pct","potentieel_bvo_m2","n_percelen","planid"],
+   csv:["regio","bestemming","bestemming_naam","bron","uit_te_werken","functie_type","betrouwbaarheid","leeg_m2","bouwvlak_m2","bebouwing_pct","max_bouwhoogte_m","max_lagen","max_bebouwing_pct","potentieel_bvo_m2","n_percelen","planid"],
  },
  maat:{
    title:"🏥 Maatschappelijk",accent:"#6aa3f0",key:"maatschappelijk",idprop:"pand_id",
