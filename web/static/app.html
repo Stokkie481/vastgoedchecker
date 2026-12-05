@@ -627,7 +627,7 @@ const CFG={
    legend:'<i style="background:#f0973a"></i>leeg bouwvlak · donkerder = meer leeg m²',
    s1l:"lege bouwvlakken",s2l:"m² leeg bouwrecht",
    filters:`<label>Gebied: <select id="f-prov"></select></label>
-     <label>Betrouwbaarheid: <select id="f-zeker"><option value="hoog">alleen betrouwbaar (geen erf/begraafplaats)</option><option value="midden">ook twijfelgevallen tonen</option><option value="alles">toon alles (ook vals-positief)</option></select></label>
+     <label>Betrouwbaarheid: <select id="f-zeker"><option value="hoog">alleen betrouwbaar (geen erf/begraafplaats)</option><option value="midden">ook twijfelgevallen tonen</option><option value="alles" selected>toon alles (ook vals-positief)</option></select></label>
      <div class="fgroup" data-fg="regio"><div class="fhead">Regio (gemeente) <span class="sub2">klik aan/uit</span><span class="car">▾</span></div><div class="fbody">
        <div class="catctl"><button type="button" id="rcat-all">alle regio's</button><button type="button" id="rcat-none">niets</button></div>
        <div id="f-rbox" class="catchips scroll"></div></div></div>
@@ -635,7 +635,7 @@ const CFG={
        <div class="catctl"><button type="button" id="bcat-all">alles</button><button type="button" id="bcat-none">niets</button><button type="button" id="bcat-wb">alleen wonen + bedrijven</button></div>
        <div id="f-bcatbox" class="catchips"></div></div></div>
      <div class="fgroup" data-fg="verfijn"><div class="fhead">Verfijnen <span class="car">▾</span></div><div class="fbody">
-       <label class="chk"><input type="checkbox" id="f-bouwbest" checked/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
+       <label class="chk"><input type="checkbox" id="f-bouwbest"/> alleen bouwbestemming (geen sport/natuur/agrarisch)</label>
        <label class="chk"><input type="checkbox" id="f-uitwerk" checked/> verberg "uit te werken" (eerst uitwerkingsplan nodig)</label>
        <label>Max. % al bebouwd: <span id="v-bebp">10</span>%</label><input type="range" id="f-bebp" min="0" max="10" step="1" value="10"/>
        <label>Min. leeg oppervlak: <span id="v-leeg">50</span> m²</label><input type="range" id="f-leeg" min="50" max="2000" step="50" value="50"/>

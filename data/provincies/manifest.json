@@ -50,9 +50,9 @@
    "n_kandidaat": 2620,
    "n_gemeenten": 18,
    "betrouwbaarheid": {
-    "hoog": 907,
+    "hoog": 910,
     "midden": 211,
-    "laag": 1502
+    "laag": 1499
    },
    "per_gemeente": {
     "Achtkarspelen": 179,
@@ -81,9 +81,9 @@
    "n_kandidaat": 2134,
    "n_gemeenten": 10,
    "betrouwbaarheid": {
-    "hoog": 594,
+    "hoog": 601,
     "midden": 605,
-    "laag": 935
+    "laag": 928
    },
    "per_gemeente": {
     "Eemsdelta": 433,
@@ -104,9 +104,9 @@
    "n_kandidaat": 7055,
    "n_gemeenten": 44,
    "betrouwbaarheid": {
-    "hoog": 3961,
+    "hoog": 3971,
     "midden": 849,
-    "laag": 2245
+    "laag": 2235
    },
    "per_gemeente": {
     "Aalsmeer": 166,
@@ -161,9 +161,9 @@
    "n_kandidaat": 3940,
    "n_gemeenten": 25,
    "betrouwbaarheid": {
-    "hoog": 979,
+    "hoog": 983,
     "midden": 1155,
-    "laag": 1806
+    "laag": 1802
    },
    "per_gemeente": {
     "Almelo": 149,
@@ -225,9 +225,9 @@
    "n_kandidaat": 5545,
    "n_gemeenten": 50,
    "betrouwbaarheid": {
-    "hoog": 1885,
+    "hoog": 1888,
     "midden": 1372,
-    "laag": 2288
+    "laag": 2285
    },
    "per_gemeente": {
     "'s-Gravenhage": 220,
