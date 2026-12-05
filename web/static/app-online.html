@@ -74,6 +74,9 @@
   .exp{display:flex;gap:6px;padding:8px 16px;border-top:1px solid var(--line)}
   .exp button{flex:1;background:#11141a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:12px;cursor:pointer}
   .segrow{padding:8px 16px 4px}
+  .fcount{padding:6px 16px 2px;font-size:12.5px;color:var(--txt)}
+  .fcount b{color:var(--acc,#36c58e);font-size:14px}
+  .fcount .fcx{color:var(--mut);font-size:11px}
   details.fbox{border-bottom:1px solid var(--line)}
   details.fbox>summary{cursor:pointer;list-style:none;padding:9px 16px;font-size:12px;font-weight:600;color:var(--txt);background:#11141a;user-select:none}
   details.fbox>summary::-webkit-details-marker{display:none}
@@ -204,6 +207,7 @@
   <div id="side">
     <div class="stat"><div class="card2"><b id="s1">–</b><span id="s1l"></span></div><div class="card2"><b id="s2">–</b><span id="s2l"></span></div></div>
     <div class="segrow"><div class="seg"><button id="bg-topo" class="on">Topografie</button><button id="bg-lucht">Luchtfoto</button></div></div>
+    <div class="fcount" id="f-count"></div>
     <details class="fbox" id="fbox">
       <summary>⚙ Filters &amp; uitleg</summary>
       <div class="fwrap">
@@ -480,7 +484,7 @@ function wgs2rd(lat,lon){ // benadering Schreutelkamp & Strang van Hees (~cm nau
   return[Math.round(x),Math.round(y)];}
 function planLinks(lat,lon,planid){const [rx,ry]=wgs2rd(lat,lon);
   return {rp:`https://www.ruimtelijkeplannen.nl/?${planid?('planidn='+encodeURIComponent(planid)+'&'):''}x=${rx}&y=${ry}`,
-          ow:`https://omgevingswet.overheid.nl/regels-op-de-kaart/viewer/documenten/gemeente?regelsandere=regels&locatie-stelsel=RD&locatie-x=${rx}&locatie-y=${ry}`};}
+          ow:`https://omgevingswet.overheid.nl/regels-op-de-kaart/zoeken/locatie?locatie-stelsel=RD&locatie-x=${rx}&locatie-y=${ry}`};}
 function locLinks(feat){
   const [lon,lat]=centroid(feat.geometry);const p=feat.properties;
   const ll=`${lat.toFixed(6)},${lon.toFixed(6)}`;
@@ -889,6 +893,10 @@ function apply(){
   if(MODE==="over")return;captureFilters();const cfg=CFG[MODE];const fs=current();
   if(map.getSource("data"))map.getSource("data").setData({type:"FeatureCollection",features:fs});
   byId("s1").textContent=cfg.stat1(fs);byId("s2").textContent=cfg.stat2(fs);
+  const fcEl=byId("f-count");
+  if(fcEl){const tot=(DATA[MODE]&&DATA[MODE].fc&&DATA[MODE].fc.features.length)||0;
+    const na=tot-fs.length;
+    fcEl.innerHTML=`<b>${nl(fs.length)}</b> van ${nl(tot)} getoond`+(na>0?` <span class="fcx">(${nl(na)} weggefilterd)</span>`:``);}
   const list=byId("list");list.innerHTML="";
   fs.sort((a,b)=>cfg.sortkey(b)-cfg.sortkey(a)).slice(0,500).forEach(f=>{const p=f.properties,el=document.createElement("div");
     el.className="item"+(p[cfg.idprop]===selId?" sel":"");el.innerHTML=cfg.item(p);el.onclick=()=>select(p[cfg.idprop],f);list.appendChild(el);});
