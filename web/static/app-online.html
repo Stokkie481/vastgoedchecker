@@ -895,21 +895,22 @@ function loadLayer(m){
   apply();
 }
 function current(){const cfg=CFG[MODE];return DATA[MODE].fc.features.filter(f=>cfg.filter(f));}
-let FSTATE=null;   // onthouden filterstand (bouw) zodat gebied wisselen niet reset
-function captureFilters(){if(MODE!=="bouw")return;const g=id=>byId(id);const box=byId("f-bcatbox");
-  FSTATE={zeker:g("f-zeker")?g("f-zeker").value:undefined,
-    bouwbest:g("f-bouwbest")?g("f-bouwbest").checked:undefined,
-    uitwerk:g("f-uitwerk")?g("f-uitwerk").checked:undefined,
-    bebp:g("f-bebp")?g("f-bebp").value:undefined,leeg:g("f-leeg")?g("f-leeg").value:undefined,mlagen:g("f-mlagen")?g("f-mlagen").value:undefined,
-    bcatsOff:box?[...box.querySelectorAll('.bcatck')].filter(c=>!c.checked).map(c=>c.value):null,
+let FSTATE={};   // onthouden filterstand PER MODUS, zodat gebied/mode wisselen niet reset
+function captureFilters(){if(MODE==="over")return;const box=byId("filters");if(!box)return;
+  const vals={};
+  box.querySelectorAll("input,select").forEach(el=>{if(!el.id||el.id==="f-prov")return;
+    vals[el.id]=(el.type==="checkbox")?el.checked:el.value;});
+  const bb=byId("f-bcatbox"),cb=byId("f-catbox");
+  FSTATE[MODE]={vals,
+    bcatsOff:bb?[...bb.querySelectorAll('.bcatck')].filter(c=>!c.checked).map(c=>c.value):null,
+    catsOff: cb?[...cb.querySelectorAll('.catck')].filter(c=>!c.checked).map(c=>c.value):null,
     regioOn:(REGIOS?[...REGIOS]:null)};}
-function restoreFilters(){if(MODE!=="bouw"||!FSTATE)return;const g=id=>byId(id);
-  if(FSTATE.zeker!=null&&g("f-zeker"))g("f-zeker").value=FSTATE.zeker;
-  if(FSTATE.bouwbest!=null&&g("f-bouwbest"))g("f-bouwbest").checked=FSTATE.bouwbest;
-  if(FSTATE.uitwerk!=null&&g("f-uitwerk"))g("f-uitwerk").checked=FSTATE.uitwerk;
-  [["f-bebp",FSTATE.bebp],["f-leeg",FSTATE.leeg],["f-mlagen",FSTATE.mlagen]].forEach(([id,v])=>{if(v!=null&&g(id)){g(id).value=v;fmtRange(g(id));}});
-  if(FSTATE.bcatsOff){const off=new Set(FSTATE.bcatsOff);const box=byId("f-bcatbox");if(box){box.querySelectorAll('.bcatck').forEach(c=>c.checked=!off.has(c.value));refreshBouwCats();}}
-  if(FSTATE.regioOn){const on=new Set(FSTATE.regioOn);const rbox=byId("f-rbox");
+function restoreFilters(){if(MODE==="over")return;const st=FSTATE[MODE];if(!st)return;const box=byId("filters");if(!box)return;
+  Object.entries(st.vals||{}).forEach(([id,v])=>{const el=byId(id);if(!el||id==="f-prov")return;
+    if(el.type==="checkbox")el.checked=!!v;else{el.value=v;fmtRange(el);}});
+  if(st.bcatsOff){const off=new Set(st.bcatsOff);const b=byId("f-bcatbox");if(b){b.querySelectorAll('.bcatck').forEach(c=>c.checked=!off.has(c.value));refreshBouwCats();}}
+  if(st.catsOff){const off=new Set(st.catsOff);const b=byId("f-catbox");if(b){b.querySelectorAll('.catck').forEach(c=>c.checked=!off.has(c.value));refreshCats();}}
+  if(st.regioOn){const on=new Set(st.regioOn);const rbox=byId("f-rbox");
     if(rbox){const chips=[...rbox.querySelectorAll('.rck')];
       if(chips.some(c=>on.has(c.value))){chips.forEach(c=>c.checked=on.has(c.value));refreshRegios();}}}}
 function apply(){
@@ -965,6 +966,8 @@ async function loadManifests(){
     try{const d=await fetchGeo(MANFILE[mode]);MANIFESTS[mode]=d.gebieden||d.provincies||[];}
     catch(e){MANIFESTS[mode]=[];}
   }));
+  ["bouw","splits","maat"].forEach(mode=>{   // standaard op heel NL (alle gebieden) als er >1 gebied is
+    if(!CUR[mode]&&MANIFESTS[mode]&&MANIFESTS[mode].length>1)CUR[mode]="__ALL__";});
   [["bouw","t-bouw"],["splits","t-splits"],["maat","t-maat"]].forEach(([mode,tab])=>{
     if(((MANIFESTS[mode]&&MANIFESTS[mode].length)||BASE[mode])&&byId(tab))byId(tab).style.display="";
   });
@@ -1071,10 +1074,14 @@ byId("s-save").onclick=async()=>{
 
 /* ---------- mode-switch ---------- */
 function setMode(m){
-  if((m==="splits"||m==="maat"||m==="bouw")&&!(DATA[m]&&DATA[m].fc)&&(BASE[m]||(MANIFESTS[m]&&MANIFESTS[m].length))){
-    byId("t-"+m).classList.add("on");
-    ensureData(m).then(()=>setMode(m)).catch(()=>{byId("note").textContent="⚠ kon data niet laden";});
-    return;
+  if(m==="splits"||m==="maat"||m==="bouw"){
+    const want=CUR[m]||"";                                   // gewenste gebied (bv. __ALL__ = heel NL)
+    const have=(DATA[m]&&DATA[m].fc)?(DATA[m].__slug||""):null; // geladen gebied ("" = ingebouwde basis)
+    if(have!==want&&(BASE[m]||(MANIFESTS[m]&&MANIFESTS[m].length))){
+      byId("t-"+m).classList.add("on");
+      ensureData(m).then(()=>setMode(m)).catch(()=>{byId("note").textContent="⚠ kon data niet laden";});
+      return;
+    }
   }
   MODE=m;selId=null;
   ["over","splits","bouw","maat"].forEach(k=>byId("t-"+k).classList.toggle("on",k===m));
