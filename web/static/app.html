@@ -176,7 +176,7 @@
   <button id="fav-tab" class="favtab" onclick="toggleFavPanel()" style="margin-left:auto">⭐ Favorieten</button>
   <span class="gear" id="open-settings" title="API-keys / instellingen" style="font-size:17px">⚙️</span>
 </div>
-<div id="fav-panel"><div class="favhead"><b>⭐ Favorieten</b><span class="favclose" onclick="document.getElementById('fav-panel').classList.remove('show')">✕</span></div><div id="fav-list"></div></div>
+<div id="fav-panel"><div class="favhead"><b>⭐ Favorieten</b><span class="favclose" onclick="document.getElementById('fav-panel').classList.remove('show')">✕</span></div><div class="favtools" style="display:flex;gap:6px;margin-bottom:8px"><button class="favlink" onclick="exportFavs()">⬇ Exporteer</button><label class="favlink" style="cursor:pointer;display:flex;align-items:center;justify-content:center">⬆ Importeer<input type="file" accept="application/json,.json" style="display:none" onchange="importFavs(this.files[0]);this.value=''"></label></div><div id="fav-list"></div></div>
 <div class="modal-bg" id="settings-bg">
   <div class="modal">
     <h3>API-keys &amp; instellingen</h3>
@@ -299,6 +299,20 @@ const MODE_LABEL={splits:'🏠 Splitsbaar',bouw:'🧱 Bouwvlak',maat:'🏥 Maats
 async function delFav(key){delete FAVS[key];
   lsSaveFavs();beSaveFav(key,null,true);
   updateFavCount();renderFavPanel();apply();}
+function exportFavs(){const n=Object.keys(FAVS).length;
+  if(!n){byId("note").textContent="⚠ nog geen favorieten om te exporteren";return;}
+  const data={app:"vastgoedchecker",type:"favorieten",versie:1,geexporteerd:new Date().toISOString(),aantal:n,favorieten:FAVS};
+  download("vastgoedchecker-favorieten-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(data,null,1),"application/json");
+  byId("note").textContent="✓ "+n+" favorieten geëxporteerd — open dit bestand op je andere computer via ⬆ Importeer";}
+async function importFavs(file){if(!file)return;
+  try{const obj=JSON.parse(await file.text());
+    const inc=(obj&&obj.favorieten&&typeof obj.favorieten==="object")?obj.favorieten:obj; // accepteer ook een kaal FAVS-object
+    if(!inc||typeof inc!=="object"||Array.isArray(inc))throw 0;
+    let nieuw=0;for(const k of Object.keys(inc)){const v=inc[k];if(!v||typeof v!=="object")continue;
+      if(!FAVS[k])nieuw++;FAVS[k]=v;beSaveFav(k,v,false);}            // samenvoegen + (lokaal) naar backend
+    lsSaveFavs();updateFavCount();renderFavPanel();apply();
+    byId("note").textContent="✓ "+Object.keys(inc).length+" favorieten geïmporteerd ("+nieuw+" nieuw, rest was er al)";
+  }catch(e){byId("note").textContent="⚠ kon favorietenbestand niet lezen (verwacht een .json van ⬇ Exporteer)";}}
 function favGoto(key){const f=FAVS[key];if(!f)return;
   byId("fav-panel").classList.remove("show");
   const open=()=>{const cfg=CFG[f.mode];const idv=key.slice(f.mode.length+1);
