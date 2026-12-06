@@ -28,20 +28,19 @@
   {
    "slug": "flevoland",
    "naam": "Flevoland",
-   "n_kandidaat": 414,
-   "n_gemeenten": 6,
-   "betrouwbaarheid": {
-    "hoog": 144,
-    "midden": 79,
-    "laag": 191
-   },
+   "n_kandidaat": 761,
    "per_gemeente": {
-    "Almere": 64,
-    "Dronten": 52,
-    "Lelystad": 122,
-    "Noordoostpolder": 92,
-    "Urk": 23,
-    "Zeewolde": 61
+    "Almere": 129,
+    "Dronten": 119,
+    "Lelystad": 158,
+    "Noordoostpolder": 139,
+    "Urk": 76,
+    "Zeewolde": 140
+   },
+   "betrouwbaarheid": {
+    "hoog": 253,
+    "midden": 257,
+    "laag": 251
    }
   },
   {
