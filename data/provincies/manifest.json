@@ -165,12 +165,6 @@
    "slug": "limburg",
    "naam": "Limburg",
    "n_kandidaat": 8565,
-   "n_gemeenten": 31,
-   "betrouwbaarheid": {
-    "hoog": 1779,
-    "midden": 4726,
-    "laag": 2060
-   },
    "per_gemeente": {
     "Beek": 73,
     "Beekdaelen": 257,
@@ -203,6 +197,11 @@
     "Venray": 539,
     "Voerendaal": 57,
     "Weert": 492
+   },
+   "betrouwbaarheid": {
+    "hoog": 1779,
+    "midden": 4726,
+    "laag": 2060
    }
   },
   {
