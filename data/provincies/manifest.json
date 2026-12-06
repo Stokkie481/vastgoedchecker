@@ -45,32 +45,31 @@
   {
    "slug": "frysl-n",
    "naam": "Fryslân",
-   "n_kandidaat": 2620,
-   "n_gemeenten": 18,
-   "betrouwbaarheid": {
-    "hoog": 910,
-    "midden": 211,
-    "laag": 1499
-   },
+   "n_kandidaat": 12521,
    "per_gemeente": {
-    "Achtkarspelen": 179,
-    "Ameland": 301,
-    "Dantumadiel": 130,
-    "De Fryske Marren": 241,
-    "Harlingen": 29,
-    "Heerenveen": 32,
-    "Leeuwarden": 153,
-    "Noardeast-Fryslân": 358,
-    "Ooststellingwerf": 50,
-    "Opsterland": 105,
-    "Schiermonnikoog": 11,
-    "Smallingerland": 84,
-    "Súdwest-Fryslân": 185,
-    "Terschelling": 65,
-    "Tytsjerksteradiel": 206,
-    "Vlieland": 8,
-    "Waadhoeke": 214,
-    "Weststellingwerf": 269
+    "Achtkarspelen": 473,
+    "Ameland": 128,
+    "Dantumadiel": 449,
+    "De Fryske Marren": 680,
+    "Harlingen": 64,
+    "Heerenveen": 122,
+    "Leeuwarden": 404,
+    "Noardeast-Fryslân": 863,
+    "Ooststellingwerf": 556,
+    "Opsterland": 2106,
+    "Schiermonnikoog": 28,
+    "Smallingerland": 477,
+    "Súdwest-Fryslân": 1500,
+    "Terschelling": 142,
+    "Tytsjerksteradiel": 606,
+    "Vlieland": 15,
+    "Waadhoeke": 494,
+    "Weststellingwerf": 3414
+   },
+   "betrouwbaarheid": {
+    "hoog": 1449,
+    "midden": 9101,
+    "laag": 1971
    }
   },
   {
