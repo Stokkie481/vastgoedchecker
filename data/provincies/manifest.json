@@ -138,24 +138,23 @@
   {
    "slug": "groningen",
    "naam": "Groningen",
-   "n_kandidaat": 2134,
-   "n_gemeenten": 10,
-   "betrouwbaarheid": {
-    "hoog": 601,
-    "midden": 605,
-    "laag": 928
-   },
+   "n_kandidaat": 12477,
    "per_gemeente": {
-    "Eemsdelta": 433,
-    "Groningen": 231,
-    "Het Hogeland": 276,
-    "Midden-Groningen": 328,
-    "Oldambt": 90,
-    "Pekela": 27,
-    "Stadskanaal": 492,
-    "Veendam": 73,
-    "Westerkwartier": 94,
-    "Westerwolde": 90
+    "Eemsdelta": 840,
+    "Groningen": 390,
+    "Het Hogeland": 652,
+    "Midden-Groningen": 1950,
+    "Oldambt": 579,
+    "Pekela": 332,
+    "Stadskanaal": 4783,
+    "Veendam": 379,
+    "Westerkwartier": 1659,
+    "Westerwolde": 913
+   },
+   "betrouwbaarheid": {
+    "hoog": 4866,
+    "midden": 5635,
+    "laag": 1976
    }
   },
   {
