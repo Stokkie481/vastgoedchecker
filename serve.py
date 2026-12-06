@@ -49,6 +49,29 @@ def _save_favs(d):
         return True
     except Exception: return False
 
+# API-keys/instellingen die tussen herstarts bewaard blijven (LOKAAL op jouw pc,
+# gitignored -> gaat nooit naar GitHub). Alleen deze velden worden opgeslagen.
+SETTINGS_FILE = ROOT / "data" / "settings.local.json"
+PERSIST_KEYS = ("claude_key", "claude_model", "bag_key",
+                "eigenaar_provider", "eigenaar_base", "eigenaar_path", "eigenaar_key")
+
+def _load_settings_into_runtime():
+    try:
+        d = json.loads(SETTINGS_FILE.read_text("utf-8"))
+        for k in PERSIST_KEYS:
+            if d.get(k): RUNTIME[k] = d[k]
+    except Exception:
+        pass
+
+def _save_settings():
+    try:
+        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        d = {k: RUNTIME[k] for k in PERSIST_KEYS if RUNTIME.get(k)}
+        SETTINGS_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=2), "utf-8")
+        return True
+    except Exception:
+        return False
+
 BAG = "https://api.pdok.nl/kadaster/bag/ogc/v2"
 BRK = "https://api.pdok.nl/kadaster/brk-kadastrale-kaart/ogc/v1"
 RCE = "https://api.pdok.nl/rce/beschermde-gebieden-cultuurhistorie/ogc/v1"  # open rijksmonumenten
@@ -486,7 +509,9 @@ class H(BaseHTTPRequestHandler):
             except Exception: d = {}
             for k, v in d.items():
                 if v: RUNTIME[k] = v
+            _save_settings()  # bewaar keys lokaal zodat ze een herstart overleven
             return self._send(200, {"ok": True, "bag_key_set": bool(RUNTIME.get("bag_key")),
+                                    "claude_key_set": bool(RUNTIME.get("claude_key")),
                                     "eigenaar_provider": RUNTIME.get("eigenaar_provider", "")})
         if p == "/api/comments":
             try: d = json.loads(raw or b"{}")
@@ -551,6 +576,9 @@ class H(BaseHTTPRequestHandler):
 def main():
     if not (STATIC / "app-online.html").exists():
         print("LET OP: web/static/app-online.html ontbreekt — draai dit script vanuit de projectmap.")
+    _load_settings_into_runtime()  # bewaarde API-keys terugladen (lokaal, gitignored)
+    if RUNTIME.get("claude_key"):
+        print("  (Claude API-key geladen uit data/settings.local.json)")
     print(f"Vastgoedchecker draait op  http://localhost:{PORT}")
     print("Stoppen: sluit dit venster of druk Ctrl+C.")
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
