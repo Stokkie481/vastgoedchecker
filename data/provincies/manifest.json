@@ -403,27 +403,26 @@
   {
    "slug": "zeeland",
    "naam": "Zeeland",
-   "n_kandidaat": 2840,
-   "n_gemeenten": 13,
-   "betrouwbaarheid": {
-    "hoog": 351,
-    "midden": 811,
-    "laag": 1678
-   },
+   "n_kandidaat": 5422,
    "per_gemeente": {
-    "Borsele": 53,
-    "Goes": 116,
-    "Hulst": 388,
-    "Kapelle": 92,
-    "Middelburg": 137,
-    "Noord-Beveland": 21,
-    "Reimerswaal": 262,
-    "Schouwen-Duiveland": 226,
-    "Sluis": 308,
-    "Terneuzen": 309,
-    "Tholen": 235,
-    "Veere": 647,
-    "Vlissingen": 46
+    "Borsele": 91,
+    "Goes": 707,
+    "Hulst": 557,
+    "Kapelle": 137,
+    "Middelburg": 209,
+    "Noord-Beveland": 93,
+    "Reimerswaal": 466,
+    "Schouwen-Duiveland": 354,
+    "Sluis": 773,
+    "Terneuzen": 639,
+    "Tholen": 410,
+    "Veere": 918,
+    "Vlissingen": 68
+   },
+   "betrouwbaarheid": {
+    "hoog": 702,
+    "midden": 2503,
+    "laag": 2217
    }
   },
   {
