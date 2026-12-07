@@ -122,8 +122,20 @@
   .favbtn.on{background:#3a2c0c;border-color:#e0b24d;color:#ffe29a}
   .favtab{background:#241a06;border:1px solid #5c4a1e;color:#f0c86a;border-radius:7px;padding:5px 10px;font-size:12.5px;cursor:pointer}
   .favtab:hover{border-color:#d4a53a;color:#ffe29a}
-  #fav-panel{position:absolute;top:52px;right:10px;width:320px;max-height:calc(100vh - 70px);overflow-y:auto;background:#0d1016;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:40;display:none;padding:10px}
-  #fav-panel.show{display:block}
+  .actrow{display:flex;gap:6px;margin:2px 0 6px}
+  .actrow .favbtn{margin:0;flex:1 1 0}
+  .rejbtn{display:block;flex:1 1 0;background:#1a0d0d;border:1px solid #5c2424;color:#f08a8a;border-radius:7px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .rejbtn:hover{border-color:#d44a4a}
+  .rejbtn.on{background:#3a0c0c;border-color:#e05050;color:#ffb3b3}
+  .rejreason{margin:0 0 8px}
+  .rejreason input{width:100%;box-sizing:border-box;background:#0d1016;border:1px solid var(--line);border-radius:6px;color:#e6edf6;padding:6px 8px;font-size:12px}
+  .rejnote{margin:0 0 8px;font-size:12px;color:#f0a0a0;background:#1a0d0d;border:1px solid #4a2020;border-radius:6px;padding:6px 8px}
+  .rejtab{background:#1a0808;border:1px solid #5c2424;color:#f08a8a;border-radius:7px;padding:5px 10px;font-size:12.5px;cursor:pointer;margin-left:6px}
+  .rejtab:hover{border-color:#d44a4a;color:#ffb3b3}
+  .rejrow{border:1px solid #3a2020;border-radius:8px;padding:8px;margin-bottom:7px;background:#140f0f}
+  .rejreden{font-size:11.5px;color:#f0a0a0;margin:2px 0 4px}
+  #fav-panel,#rej-panel{position:absolute;top:52px;right:10px;width:320px;max-height:calc(100vh - 70px);overflow-y:auto;background:#0d1016;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:40;display:none;padding:10px}
+  #fav-panel.show,#rej-panel.show{display:block}
   .favhead{display:flex;align-items:center;margin-bottom:8px;color:#f0c86a;font-size:14px}
   .favclose{margin-left:auto;cursor:pointer;color:var(--mut);font-size:15px;padding:0 4px}
   .favempty{color:var(--mut);font-size:12px;padding:10px 4px;line-height:1.5}
@@ -174,13 +186,15 @@
   <button id="t-maat">🏥 Maatschappelijk</button>
   <span class="note" id="note"></span>
   <button id="fav-tab" class="favtab" onclick="toggleFavPanel()" style="margin-left:auto">⭐ Favorieten</button>
+  <button id="rej-tab" class="rejtab" onclick="toggleRejectPanel()">🚫 Afgekeurd</button>
   <span class="gear" id="open-settings" title="API-keys / instellingen" style="font-size:17px">⚙️</span>
 </div>
 <div id="fav-panel"><div class="favhead"><b>⭐ Favorieten</b><span class="favclose" onclick="document.getElementById('fav-panel').classList.remove('show')">✕</span></div><div class="favtools" style="display:flex;gap:6px;margin-bottom:8px"><button class="favlink" onclick="exportFavs()">⬇ Exporteer</button><label class="favlink" style="cursor:pointer;display:flex;align-items:center;justify-content:center">⬆ Importeer<input type="file" accept="application/json,.json" style="display:none" onchange="importFavs(this.files[0]);this.value=''"></label></div><div id="fav-list"></div></div>
+<div id="rej-panel"><div class="favhead"><b>🚫 Afgekeurd</b><span class="favclose" onclick="document.getElementById('rej-panel').classList.remove('show')">✕</span></div><div class="note" style="margin:0 0 8px">Deze zijn uit de lijst gehaald omdat je ze gecheckt hebt. Klik <b>↩ Terugzetten</b> om er weer bij te zetten.</div><div id="rej-list"></div></div>
 <div class="modal-bg" id="settings-bg">
   <div class="modal">
     <h3>API-keys &amp; instellingen</h3>
-    <p>Sleutels worden alleen naar je <b>eigen lokale backend</b> gestuurd en daar in het geheugen bewaard (niet op schijf, nooit in de pagina of online). Laat leeg om niets te wijzigen.</p>
+    <p>Sleutels worden alleen naar je <b>eigen lokale backend</b> gestuurd en daar lokaal bewaard in <code>data/settings.local.json</code> op je eigen pc (nooit in de pagina of online, nooit naar GitHub). Ze blijven na een herstart bewaard. Laat leeg om niets te wijzigen.</p>
     <label>BAG API-key <span style="color:#6b7482">(gebouwen/adressen — voor nauwkeurige voordeuren/eenheden)</span></label>
     <input id="s-bag" type="password" placeholder="x-api-key voor api.bag.kadaster.nl" autocomplete="off"/>
     <label>Eigenaar-API <span style="color:#6b7482">(BRK/Eigendomsinformatie — optioneel)</span></label>
@@ -196,7 +210,7 @@
     <input id="s-eig" type="password" placeholder="x-api-key voor de eigenaar-API" autocomplete="off"/>
     <label>Claude (Anthropic) API-key <span style="color:#6b7482">(voor 🤖 AI-samenvatting per locatie)</span></label>
     <input id="s-claude" type="password" placeholder="sk-ant-… (van console.anthropic.com)" autocomplete="off"/>
-    <div class="note">Met deze key kan de knop <b>🤖 Haal info op &amp; vat samen</b> in het detailpaneel zelf het web doorzoeken en een samenvatting van die locatie maken. De key blijft <b>alleen</b> in het geheugen van je lokale server. Elke samenvatting kost een klein beetje API-tegoed; het gebeurt alleen als jij op de knop klikt.</div>
+    <div class="note">Met deze key kan de knop <b>🤖 Haal info op &amp; vat samen</b> in het detailpaneel zelf het web doorzoeken en een samenvatting van die locatie maken. De key blijft <b>alleen</b> lokaal op je eigen pc (in <code>data/settings.local.json</code>) en wordt na een herstart automatisch teruggeladen. Elke samenvatting kost een klein beetje API-tegoed; het gebeurt alleen als jij op de knop klikt.</div>
     <div class="note">Let op: de <b>BAG</b>-key geeft <b>geen eigenaren</b> — die komen uit BRK/Eigendomsinformatie. Voor eigenaren: gebruik de eigenaar-API hierboven, of laad per pand een Eigendomsinformatie-PDF in (knop in het detailpaneel).</div>
     <div class="ok" id="s-ok" style="display:none">✓ opgeslagen</div>
     <div class="row"><button class="cancel" id="s-cancel">Annuleren</button><button class="save" id="s-save">Opslaan</button></div>
@@ -307,7 +321,7 @@ const CUR={bouw:"",splits:"",maat:""};          // huidig geselecteerde slug per
 const TELKEY={bouw:"n_kandidaat",splits:"n_kandidaat",maat:"n_pand"};
 const GEBLABEL={bouw:"Gebied",splits:"Stad / regio",maat:"Provincie"};
 const ALLLABEL={bouw:"⭐ Alle gebieden",splits:"⭐ Alle steden",maat:"⭐ Heel Nederland"};
-let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={}, FAVS={}, SELFEAT=null;
+let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={}, FAVS={}, REJECTS={}, SELFEAT=null;
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
   if(ONBACKEND){try{const r=await fetch(location.origin+"/api/comments");if(r.ok)COMMENTS=await r.json();return;}catch(e){}}
@@ -402,7 +416,61 @@ function renderFavPanel(){const wrap=byId("fav-list");if(!wrap)return;
       (f.dossier&&f.dossier.trim()?`<div class="favdossier"><span class="dk">📋 dossier:</span> ${String(f.dossier).replace(/</g,'&lt;')}</div>`:'')+
       `</div>`;}).join('');}
 function toggleFavPanel(){const p=byId("fav-panel");const show=!p.classList.contains("show");
+  byId("rej-panel")&&byId("rej-panel").classList.remove("show");
   if(show)renderFavPanel();p.classList.toggle("show",show);}
+// ---- Afgekeurd (gecheckt & valt af) — zelfde opzet als favorieten ----
+function lsSaveRejects(){try{localStorage.setItem("vc_rejects",JSON.stringify(REJECTS));}catch(e){}}
+async function beSaveReject(key,snap,verwijder){if(!ONBACKEND)return;
+  try{await fetch(location.origin+"/api/afgekeurd",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(verwijder?{key,verwijder:true}:{key,rej:snap})});}catch(e){}}
+async function loadRejects(){
+  let be={},loc={};
+  try{loc=JSON.parse(localStorage.getItem("vc_rejects")||"{}");}catch(e){loc={};}
+  if(ONBACKEND){try{const r=await fetch(location.origin+"/api/afgekeurd");if(r.ok)be=await r.json();}catch(e){}}
+  REJECTS=Object.assign({},loc,be);
+  lsSaveRejects();
+  if(ONBACKEND){const beKeys=new Set(Object.keys(be));
+    for(const k of Object.keys(REJECTS)){if(!beKeys.has(k))await beSaveReject(k,REJECTS[k],false);}}
+  updateRejectCount();}
+function isRejected(p){return !!REJECTS[MODE+":"+(p[CFG[MODE].idprop])];}
+async function toggleReject(){
+  if(!SELFEAT)return;const snap=favSnapshot(SELFEAT);const key=snap.key;const was=!!REJECTS[key];
+  if(was){delete REJECTS[key];beSaveReject(key,null,true);}
+  else{const ri=byId("rej-reason");snap.reden=(ri&&ri.value.trim())||"";snap.ts=new Date().toISOString();
+    REJECTS[key]=snap;beSaveReject(key,snap,false);}
+  lsSaveRejects();updateRejectCount();
+  // detail opnieuw tekenen zodat knop/reden-veld meteen klopt
+  if(SELFEAT){const cfg=CFG[MODE];select(SELFEAT.properties[cfg.idprop],SELFEAT);}
+  apply();}
+function updateRejectCount(){const n=Object.keys(REJECTS).length;const b=byId("rej-tab");if(b)b.innerHTML=`🚫 Afgekeurd${n?(' ('+n+')'):''}`;}
+async function delReject(key){delete REJECTS[key];
+  lsSaveRejects();beSaveReject(key,null,true);
+  updateRejectCount();renderRejectPanel();apply();}
+function rejectGoto(key){const f=REJECTS[key];if(!f)return;
+  byId("rej-panel").classList.remove("show");
+  const open=()=>{const cfg=CFG[f.mode];const idv=key.slice(f.mode.length+1);
+    let feat=DATA[f.mode]&&DATA[f.mode].fc&&DATA[f.mode].fc.features.find(x=>String(x.properties[cfg.idprop])===idv);
+    if(!feat){const props=Object.assign({},f.props||{});props[cfg.idprop]=idv;
+      feat={type:'Feature',properties:props,geometry:{type:'Point',coordinates:[f.lon,f.lat]}};}
+    select(idv,feat);};
+  if(MODE!==f.mode){setMode(f.mode);setTimeout(open,650);}else open();}
+function renderRejectPanel(){const wrap=byId("rej-list");if(!wrap)return;
+  const keys=Object.keys(REJECTS);
+  if(!keys.length){wrap.innerHTML='<div class="favempty">Nog niets afgekeurd. Klik op een pand/kavel en kies <b>🚫 Werkt niet</b> — dan verdwijnt hij uit de lijst.</div>';return;}
+  keys.sort((a,b)=>String(REJECTS[b].ts||'').localeCompare(String(REJECTS[a].ts||'')));
+  wrap.innerHTML=keys.map(k=>{const f=REJECTS[k];
+    const mp=`https://www.google.com/maps/@${f.lat},${f.lon},19z/data=!3m1!1e3`;
+    return `<div class="rejrow"><div class="favhd"><span class="favmode">${MODE_LABEL[f.mode]||f.mode}</span><button class="favdel" title="terugzetten in lijst" onclick="delReject('${k}')">↩</button></div>`+
+      `<div class="favttl">${(f.titel||'?')}</div>`+
+      `<div class="favmeta">${f.regio?(f.regio+' · '):''}${f.meta||''}</div>`+
+      (f.reden&&String(f.reden).trim()?`<div class="rejreden">🚫 ${String(f.reden).replace(/</g,'&lt;')}</div>`:'<div class="rejreden">🚫 afgekeurd (geen reden opgegeven)</div>')+
+      `<div class="links"><button class="favlink" onclick="rejectGoto('${k}')">📍 Op kaart</button>`+
+      `<a class="favlink" target="_blank" rel="noopener" href="${mp}">🗺 Maps</a>`+
+      `<button class="favlink" onclick="delReject('${k}')">↩ Terugzetten</button></div>`+
+      `</div>`;}).join('');}
+function toggleRejectPanel(){const p=byId("rej-panel");const show=!p.classList.contains("show");
+  byId("fav-panel")&&byId("fav-panel").classList.remove("show");
+  if(show)renderRejectPanel();p.classList.toggle("show",show);}
 function researchBox(feat){const p=feat.properties;const key=ckey(p);const fav=FAVS[key];
   const gem=p.regio||p.gemeente||p.woonplaats||'';
   const best=p.bestemming_naam||p.bestemming||p.categorie||'';
@@ -894,7 +962,7 @@ function loadLayer(m){
   fitAll(DATA[m].fc);
   apply();
 }
-function current(){const cfg=CFG[MODE];return DATA[MODE].fc.features.filter(f=>cfg.filter(f));}
+function current(){const cfg=CFG[MODE];return DATA[MODE].fc.features.filter(f=>cfg.filter(f)&&!isRejected(f.properties));}
 let FSTATE={};   // onthouden filterstand PER MODUS, zodat gebied/mode wisselen niet reset
 function captureFilters(){if(MODE==="over")return;const box=byId("filters");if(!box)return;
   const vals={};
@@ -919,8 +987,9 @@ function apply(){
   byId("s1").textContent=cfg.stat1(fs);byId("s2").textContent=cfg.stat2(fs);
   const fcEl=byId("f-count");
   if(fcEl){const tot=(DATA[MODE]&&DATA[MODE].fc&&DATA[MODE].fc.features.length)||0;
+    const rejN=(DATA[MODE]&&DATA[MODE].fc)?DATA[MODE].fc.features.filter(f=>isRejected(f.properties)).length:0;
     const na=tot-fs.length;
-    fcEl.innerHTML=`<b>${nl(fs.length)}</b> van ${nl(tot)} getoond`+(na>0?` <span class="fcx">(${nl(na)} weggefilterd)</span>`:``);}
+    fcEl.innerHTML=`<b>${nl(fs.length)}</b> van ${nl(tot)} getoond`+(na>0?` <span class="fcx">(${nl(na)} weggefilterd${rejN?`, waarvan ${nl(rejN)} afgekeurd`:''})</span>`:``);}
   const list=byId("list");list.innerHTML="";
   fs.sort((a,b)=>cfg.sortkey(b)-cfg.sortkey(a)).slice(0,500).forEach(f=>{const p=f.properties,el=document.createElement("div");
     el.className="item"+(p[cfg.idprop]===selId?" sel":"");el.innerHTML=cfg.item(p);el.onclick=()=>select(p[cfg.idprop],f);list.appendChild(el);});
@@ -929,9 +998,16 @@ function select(id,feat){const cfg=CFG[MODE];selId=id;feat=feat||DATA[MODE].fc.f
   if(!feat)return;map.fitBounds(bbox(feat.geometry),{padding:160,maxZoom:19});
   const [slon,slat]=centroid(feat.geometry);SELLOC={lon:slon,lat:slat,adres:feat.properties.adres||null};SELFEAT=feat;
   const fav=isFav(feat.properties);
+  const rej=isRejected(feat.properties);const rsnap=REJECTS[ckey(feat.properties)];
   const d=byId("detail");d.style.display="block";
   d.innerHTML=`<span class="close" onclick="document.getElementById('detail').style.display='none'">✕</span>`+
-    `<button id="fav-btn" class="favbtn${fav?' on':''}" onclick="toggleFav()">${fav?'★ Favoriet':'☆ Maak favoriet'}</button>`+
+    `<div class="actrow">`+
+      `<button id="fav-btn" class="favbtn${fav?' on':''}" onclick="toggleFav()">${fav?'★ Favoriet':'☆ Maak favoriet'}</button>`+
+      `<button id="rej-btn" class="rejbtn${rej?' on':''}" onclick="toggleReject()">${rej?'↩ Terugzetten':'🚫 Werkt niet'}</button>`+
+    `</div>`+
+    (rej
+      ? `<div class="rejnote">🚫 Afgekeurd${rsnap&&rsnap.reden?': '+String(rsnap.reden).replace(/</g,'&lt;'):' (geen reden opgegeven)'}</div>`
+      : `<div class="rejreason"><input id="rej-reason" placeholder="reden waarom het niet werkt (optioneel) — bv. 'al bebouwd', 'begraafplaats'"/></div>`)+
     cfg.detail(feat.properties)+locLinks(feat)+researchBox(feat)+commentBox(feat.properties);}
 
 function fmtRange(inp){const id=inp.id.slice(2);const sp=byId("v-"+id);if(!sp||inp.type!=="range")return;
@@ -1101,6 +1177,7 @@ byId("t-maat").onclick=()=>setMode("maat");
 // ingebouwde basis-datasets vastleggen (worden de ""-optie in de gebied-dropdown)
 BASE.bouw=DATA.bouw||null; BASE.splits=DATA.splits||null; BASE.maat=DATA.maat||null;
 loadFavs();
+loadRejects();
 loadComments().then(()=>{renderOver();if(MODE!=="over")apply();});
 // tab eerst verbergen als er geen ingebouwde data is; loadManifests toont 'm weer zodra er een manifest is
 if(!BASE.splits)byId("t-splits").style.display="none";

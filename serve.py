@@ -49,6 +49,19 @@ def _save_favs(d):
         return True
     except Exception: return False
 
+AFGEKEURD_FILE = ROOT / "data" / "afgekeurd.json"  # panden/kavels die je gecheckt hebt en afvallen (lokaal op schijf)
+
+def _load_rejects():
+    try: return json.loads(AFGEKEURD_FILE.read_text("utf-8"))
+    except Exception: return {}
+
+def _save_rejects(d):
+    try:
+        AFGEKEURD_FILE.parent.mkdir(parents=True, exist_ok=True)
+        AFGEKEURD_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=2), "utf-8")
+        return True
+    except Exception: return False
+
 # API-keys/instellingen die tussen herstarts bewaard blijven (LOKAAL op jouw pc,
 # gitignored -> gaat nooit naar GitHub). Alleen deze velden worden opgeslagen.
 SETTINGS_FILE = ROOT / "data" / "settings.local.json"
@@ -479,6 +492,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, _load_comments())
         if p == "/api/favorieten":
             return self._send(200, _load_favs())
+        if p == "/api/afgekeurd":
+            return self._send(200, _load_rejects())
         # provincie-datasets (lege bouwvlakken, on-demand geladen)
         mp = re.match(r"^/provincies/([a-z0-9\-]+\.(?:geojson|json))$", p)
         if mp:
@@ -540,6 +555,20 @@ class H(BaseHTTPRequestHandler):
                 fav["ts"] = fav.get("ts") or time.strftime("%Y-%m-%dT%H:%M:%S")
                 store[key] = fav
             _save_favs(store)
+            return self._send(200, {"ok": True, "n": len(store)})
+        if p == "/api/afgekeurd":
+            try: d = json.loads(raw or b"{}")
+            except Exception: return self._send(400, {"error": "bad json"})
+            key = (d.get("key") or "").strip()
+            if not key: return self._send(400, {"error": "geen key"})
+            store = _load_rejects()
+            if d.get("verwijder"):
+                store.pop(key, None)
+            else:
+                rej = d.get("rej") or {}
+                rej["ts"] = rej.get("ts") or time.strftime("%Y-%m-%dT%H:%M:%S")
+                store[key] = rej
+            _save_rejects(store)
             return self._send(200, {"ok": True, "n": len(store)})
         if p == "/api/ophalen":
             try: d = json.loads(raw or b"{}")
