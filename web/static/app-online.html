@@ -954,8 +954,9 @@ function loadLayer(m){
   ["data-fill","data-line"].forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
   if(map.getSource("data"))map.removeSource("data");
   map.addSource("data",{type:"geojson",data:DATA[m].fc});
-  map.addLayer({id:"data-fill",type:"fill",source:"data",paint:{"fill-color":cfg.fill,"fill-opacity":0.78}});
-  map.addLayer({id:"data-line",type:"line",source:"data",paint:{"line-color":cfg.line,"line-width":0.6,"line-opacity":0.5}});
+  const afg=e=>["case",["==",["get","__afg"],1],e[0],e[1]];  // afgekeurd -> rood, anders normale kleur
+  map.addLayer({id:"data-fill",type:"fill",source:"data",paint:{"fill-color":afg(["#e5231b",cfg.fill]),"fill-opacity":afg([0.9,0.78])}});
+  map.addLayer({id:"data-line",type:"line",source:"data",paint:{"line-color":afg(["#7a0606",cfg.line]),"line-width":afg([1.4,0.6]),"line-opacity":afg([0.95,0.5])}});
   map.on("click","data-fill",(e)=>select(e.features[0].properties[cfg.idprop]));
   map.on("mouseenter","data-fill",()=>map.getCanvas().style.cursor="pointer");
   map.on("mouseleave","data-fill",()=>map.getCanvas().style.cursor="");
@@ -983,7 +984,10 @@ function restoreFilters(){if(MODE==="over")return;const st=FSTATE[MODE];if(!st)r
       if(chips.some(c=>on.has(c.value))){chips.forEach(c=>c.checked=on.has(c.value));refreshRegios();}}}}
 function apply(){
   if(MODE==="over")return;captureFilters();const cfg=CFG[MODE];const fs=current();
-  if(map.getSource("data"))map.getSource("data").setData({type:"FeatureCollection",features:fs});
+  // kaart toont alles dat door de filters komt — afgekeurde blijven zichtbaar maar worden rood (tag __afg)
+  const mapFs=DATA[MODE].fc.features.filter(f=>cfg.filter(f));
+  mapFs.forEach(f=>{f.properties.__afg=isRejected(f.properties)?1:0;});
+  if(map.getSource("data"))map.getSource("data").setData({type:"FeatureCollection",features:mapFs});
   byId("s1").textContent=cfg.stat1(fs);byId("s2").textContent=cfg.stat2(fs);
   const fcEl=byId("f-count");
   if(fcEl){const tot=(DATA[MODE]&&DATA[MODE].fc&&DATA[MODE].fc.features.length)||0;
