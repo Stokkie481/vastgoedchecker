@@ -307,17 +307,49 @@ def ophalen(lon, lat, adres=None):
 
 
 # ---------- PDF (Eigendomsinformatie) ----------
+def _pypdf_reader(mag_installeren=True):
+    """Geeft pypdf.PdfReader terug; installeert pypdf eenmalig automatisch indien nodig.
+    pypdf is pure Python, dus na één keer installeren (internet nodig) werkt het offline."""
+    try:
+        import pypdf  # type: ignore
+        return pypdf.PdfReader
+    except Exception:
+        pass
+    if not mag_installeren:
+        return None
+    print("  pypdf niet gevonden — eenmalig installeren (heeft internet nodig)…")
+    # Twee pogingen: --user (systeem-Python, geen admin nodig) en gewoon (venv/schrijfrechten).
+    for args in (["--user", "--quiet", "pypdf"], ["--quiet", "pypdf"]):
+        try:
+            r = subprocess.run([sys.executable, "-m", "pip", "install"] + args,
+                               capture_output=True, timeout=180)
+            import site, importlib
+            for sp in ([site.getusersitepackages()] if hasattr(site, "getusersitepackages") else []):
+                if sp and sp not in sys.path:
+                    sys.path.insert(0, sp)
+            importlib.invalidate_caches()
+            import pypdf  # type: ignore
+            print("  pypdf geïnstalleerd ✓")
+            return pypdf.PdfReader
+        except Exception:
+            continue
+    print("  pypdf installeren mislukt (geen internet?).")
+    return None
+
 def _pdf_text(path):
-    # 1) pdftotext (poppler) indien aanwezig  2) pypdf indien geïnstalleerd
+    # 1) pdftotext (poppler) indien aanwezig
     try:
         r = subprocess.run(["pdftotext", "-q", path, "-"], capture_output=True, timeout=30)
         if r.stdout.strip():
             return r.stdout.decode("utf-8", "replace")
     except Exception:
         pass
+    # 2) pypdf (wordt zo nodig automatisch geïnstalleerd)
+    Reader = _pypdf_reader()
+    if Reader is None:
+        return None
     try:
-        import pypdf  # type: ignore
-        return "\n".join((pg.extract_text() or "") for pg in pypdf.PdfReader(path).pages)
+        return "\n".join((pg.extract_text() or "") for pg in Reader(path).pages)
     except Exception:
         return None
 
@@ -594,8 +626,9 @@ class H(BaseHTTPRequestHandler):
                     fh.write(raw); tmp = fh.name
                 txt = _pdf_text(tmp)
                 if not txt:
-                    return self._send(200, {"fout": "PDF-tekst niet leesbaar op deze pc (geen pdf-tool). "
-                                            "Gebruik de eigenaar-API, of installeer 'pypdf'."})
+                    return self._send(200, {"fout": "Kon de PDF niet lezen. De app probeert zelf 'pypdf' te "
+                                            "installeren — daarvoor is éénmalig internet nodig. Controleer je "
+                                            "internetverbinding en probeer het nog eens; of gebruik de eigenaar-API (⚙️)."})
                 return self._send(200, parse_eigendom(txt))
             finally:
                 if tmp and os.path.exists(tmp): os.remove(tmp)

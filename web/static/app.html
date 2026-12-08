@@ -189,8 +189,8 @@
   <button id="rej-tab" class="rejtab" onclick="toggleRejectPanel()">🚫 Afgekeurd</button>
   <span class="gear" id="open-settings" title="API-keys / instellingen" style="font-size:17px">⚙️</span>
 </div>
-<div id="fav-panel"><div class="favhead"><b>⭐ Favorieten</b><span class="favclose" onclick="document.getElementById('fav-panel').classList.remove('show')">✕</span></div><div class="favtools" style="display:flex;gap:6px;margin-bottom:8px"><button class="favlink" onclick="exportFavs()">⬇ Exporteer</button><label class="favlink" style="cursor:pointer;display:flex;align-items:center;justify-content:center">⬆ Importeer<input type="file" accept="application/json,.json" style="display:none" onchange="importFavs(this.files[0]);this.value=''"></label></div><div id="fav-list"></div></div>
-<div id="rej-panel"><div class="favhead"><b>🚫 Afgekeurd</b><span class="favclose" onclick="document.getElementById('rej-panel').classList.remove('show')">✕</span></div><div class="note" style="margin:0 0 8px">Deze zijn uit de lijst gehaald omdat je ze gecheckt hebt. Klik <b>↩ Terugzetten</b> om er weer bij te zetten.</div><div id="rej-list"></div></div>
+<div id="fav-panel"><div class="favhead"><b>⭐ Favorieten</b><span class="favclose" onclick="document.getElementById('fav-panel').classList.remove('show')">✕</span></div><div class="favtools" style="display:flex;gap:6px;margin-bottom:6px"><button class="favlink" onclick="exportFavs()">⬇ Back-up</button><label class="favlink" style="cursor:pointer;display:flex;align-items:center;justify-content:center">⬆ Herstel<input type="file" accept="application/json,.json" style="display:none" onchange="importFavs(this.files[0]);this.value=''"></label></div><div class="note" style="margin:0 0 8px">Back-up bewaart je favorieten én afgekeurde in één bestand, zodat je niets kwijtraakt (ook voor je andere pc).</div><div id="fav-list"></div></div>
+<div id="rej-panel"><div class="favhead"><b>🚫 Afgekeurd</b><span class="favclose" onclick="document.getElementById('rej-panel').classList.remove('show')">✕</span></div><div class="favtools" style="display:flex;gap:6px;margin-bottom:6px"><button class="favlink" onclick="exportFavs()">⬇ Back-up</button><label class="favlink" style="cursor:pointer;display:flex;align-items:center;justify-content:center">⬆ Herstel<input type="file" accept="application/json,.json" style="display:none" onchange="importFavs(this.files[0]);this.value=''"></label></div><div class="note" style="margin:0 0 8px">Deze zijn uit de lijst gehaald omdat je ze gecheckt hebt (rood op de kaart). Klik <b>↩ Terugzetten</b> om er weer bij te zetten. Ze zitten ook in de back-up.</div><div id="rej-list"></div></div>
 <div class="modal-bg" id="settings-bg">
   <div class="modal">
     <h3>API-keys &amp; instellingen</h3>
@@ -313,20 +313,26 @@ const MODE_LABEL={splits:'🏠 Splitsbaar',bouw:'🧱 Bouwvlak',maat:'🏥 Maats
 async function delFav(key){delete FAVS[key];
   lsSaveFavs();beSaveFav(key,null,true);
   updateFavCount();renderFavPanel();apply();}
-function exportFavs(){const n=Object.keys(FAVS).length;
-  if(!n){byId("note").textContent="⚠ nog geen favorieten om te exporteren";return;}
-  const data={app:"vastgoedchecker",type:"favorieten",versie:1,geexporteerd:new Date().toISOString(),aantal:n,favorieten:FAVS};
-  download("vastgoedchecker-favorieten-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(data,null,1),"application/json");
-  byId("note").textContent="✓ "+n+" favorieten geëxporteerd — open dit bestand op je andere computer via ⬆ Importeer";}
+// Back-up bewaart ALLES wat je kunt kwijtraken: favorieten + afgekeurde panden/kavels.
+function exportFavs(){const nf=Object.keys(FAVS).length,nr=Object.keys(REJECTS).length;
+  if(!nf&&!nr){byId("note").textContent="⚠ nog niets om te bewaren (geen favorieten of afgekeurde)";return;}
+  const data={app:"vastgoedchecker",type:"backup",versie:2,geexporteerd:new Date().toISOString(),
+    aantal_favorieten:nf,aantal_afgekeurd:nr,favorieten:FAVS,afgekeurd:REJECTS};
+  download("vastgoedchecker-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(data,null,1),"application/json");
+  byId("note").textContent="✓ back-up gemaakt: "+nf+" favorieten + "+nr+" afgekeurd — bewaar dit bestand / zet het op je andere pc via ⬆ Herstel";}
 async function importFavs(file){if(!file)return;
   try{const obj=JSON.parse(await file.text());
-    const inc=(obj&&obj.favorieten&&typeof obj.favorieten==="object")?obj.favorieten:obj; // accepteer ook een kaal FAVS-object
-    if(!inc||typeof inc!=="object"||Array.isArray(inc))throw 0;
-    let nieuw=0;for(const k of Object.keys(inc)){const v=inc[k];if(!v||typeof v!=="object")continue;
-      if(!FAVS[k])nieuw++;FAVS[k]=v;beSaveFav(k,v,false);}            // samenvoegen + (lokaal) naar backend
-    lsSaveFavs();updateFavCount();renderFavPanel();apply();
-    byId("note").textContent="✓ "+Object.keys(inc).length+" favorieten geïmporteerd ("+nieuw+" nieuw, rest was er al)";
-  }catch(e){byId("note").textContent="⚠ kon favorietenbestand niet lezen (verwacht een .json van ⬇ Exporteer)";}}
+    // nieuw formaat {favorieten,afgekeurd}; oud {favorieten}; of een kaal FAVS-object
+    const favIn=(obj&&obj.favorieten&&typeof obj.favorieten==="object")?obj.favorieten
+               :((obj&&typeof obj==="object"&&!Array.isArray(obj)&&!obj.afgekeurd&&!obj.type)?obj:{});
+    const rejIn=(obj&&obj.afgekeurd&&typeof obj.afgekeurd==="object")?obj.afgekeurd:{};
+    if((typeof favIn!=="object")||(typeof rejIn!=="object"))throw 0;
+    let nf=0,nr=0;
+    for(const k of Object.keys(favIn)){const v=favIn[k];if(!v||typeof v!=="object")continue;if(!FAVS[k])nf++;FAVS[k]=v;beSaveFav(k,v,false);}
+    for(const k of Object.keys(rejIn)){const v=rejIn[k];if(!v||typeof v!=="object")continue;if(!REJECTS[k])nr++;REJECTS[k]=v;beSaveReject(k,v,false);}
+    lsSaveFavs();lsSaveRejects();updateFavCount();updateRejectCount();renderFavPanel();renderRejectPanel();apply();
+    byId("note").textContent="✓ hersteld: "+Object.keys(favIn).length+" favorieten ("+nf+" nieuw) + "+Object.keys(rejIn).length+" afgekeurd ("+nr+" nieuw)";
+  }catch(e){byId("note").textContent="⚠ kon back-upbestand niet lezen (verwacht een .json van ⬇ Back-up)";}}
 function favGoto(key){const f=FAVS[key];if(!f)return;
   byId("fav-panel").classList.remove("show");
   const open=()=>{const cfg=CFG[f.mode];const idv=key.slice(f.mode.length+1);
