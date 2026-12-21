@@ -17,6 +17,7 @@
   #bar button#t-splits.on{background:var(--sp);border-color:var(--sp);color:#06281d}
   #bar button#t-bouw.on{background:var(--bw);border-color:var(--bw);color:#2a1800}
   #bar button#t-maat.on{background:var(--mt);border-color:var(--mt);color:#06162e}
+  #bar button#t-gas.on{background:#e5231b;border-color:#e5231b;color:#fff}
   #bar .note{margin-left:auto;color:#6b7482;font-size:11px;max-width:48%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #main{position:absolute;top:46px;left:0;right:0;bottom:0;display:flex}
   /* overzicht */
@@ -45,8 +46,11 @@
   .dso{margin-top:12px;padding:8px 10px;background:#0e2a22;border:1px solid #1d4a3a;border-radius:8px;font-size:11.5px;line-height:1.45;color:#aee7cd}
   .hint{max-width:1180px;margin:14px auto 0;color:#6b7482;font-size:11px;line-height:1.5}
   /* kaart + sidebar */
-  #side{width:360px;flex:0 0 360px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  #side{width:360px;flex:0 0 360px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;transition:width .15s,flex-basis .15s}
+  #main.wide #side{width:0;flex-basis:0;border-right:none}
   #map{flex:1;position:relative}
+  #side-toggle{position:absolute;top:10px;left:10px;z-index:30;background:#11141aee;color:#cfd6e0;border:1px solid var(--line);border-radius:7px;width:30px;height:30px;font-size:15px;cursor:pointer;line-height:1}
+  #side-toggle:hover{border-color:#4a7fb5;color:#fff}
   .sub{color:var(--mut);font-size:11.5px;padding:10px 16px;line-height:1.45;border-bottom:1px solid var(--line)}
   .stat{display:flex;gap:10px;padding:12px 16px 4px}
   .card2{flex:1;background:#11141a;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -184,6 +188,7 @@
   <button id="t-splits">🏠 Splitsbare panden</button>
   <button id="t-bouw">🧱 Lege bouwvlakken</button>
   <button id="t-maat">🏥 Maatschappelijk</button>
+  <button id="t-gas">⚠️ Bij gasleiding</button>
   <span class="note" id="note"></span>
   <button id="fav-tab" class="favtab" onclick="toggleFavPanel()" style="margin-left:auto">⭐ Favorieten</button>
   <button id="rej-tab" class="rejtab" onclick="toggleRejectPanel()">🚫 Afgekeurd</button>
@@ -232,7 +237,7 @@
     <div class="exp"><button id="exp-geojson">Export GeoJSON</button><button id="exp-csv">Export CSV</button></div>
     <div id="list"></div>
   </div>
-  <div id="map"><div id="detail"></div><div class="legend" id="legend"></div></div>
+  <div id="map"><button id="side-toggle" title="paneel in-/uitklappen (grotere kaart)">◀</button><div id="detail"></div><div class="legend" id="legend"></div></div>
 </div>
 <script>/**
  * MapLibre GL JS
@@ -314,13 +319,14 @@ async function fetchGeo(name){
   throw new Error("laden mislukt: "+name+" ("+err+")");
 }
 /* on-demand gebieden per modus: ingebouwde "basis" (BASE, uit __DATA__) + manifest met extra gebieden */
-const MANIFESTS={bouw:null,splits:null,maat:null};
-const MANFILE={bouw:"manifest.json",splits:"splits-manifest.json",maat:"maat-manifest.json"};
-const BASE={bouw:null,splits:null,maat:null};   // de ingebouwde ""-dataset
-const CUR={bouw:"",splits:"",maat:""};          // huidig geselecteerde slug per modus
-const TELKEY={bouw:"n_kandidaat",splits:"n_kandidaat",maat:"n_pand"};
-const GEBLABEL={bouw:"Gebied",splits:"Stad / regio",maat:"Provincie"};
-const ALLLABEL={bouw:"⭐ Alle gebieden",splits:"⭐ Alle steden",maat:"⭐ Heel Nederland"};
+const MANIFESTS={bouw:null,splits:null,maat:null,gas:null};
+const MANFILE={bouw:"manifest.json",splits:"splits-manifest.json",maat:"maat-manifest.json",gas:"gas-manifest.json"};
+const BASE={bouw:null,splits:null,maat:null,gas:null};   // de ingebouwde ""-dataset
+const CUR={bouw:"",splits:"",maat:"",gas:""};          // huidig geselecteerde slug per modus
+const TELKEY={bouw:"n_kandidaat",splits:"n_kandidaat",maat:"n_pand",gas:"n_dicht"};
+const GEBLABEL={bouw:"Gebied",splits:"Stad / regio",maat:"Provincie",gas:"Provincie"};
+const ALLLABEL={bouw:"⭐ Alle gebieden",splits:"⭐ Alle steden",maat:"⭐ Heel Nederland",gas:"⚠️ Heel Nederland"};
+let GASPIPES=null, GASCATS=null;   // leiding-lijnen (1x geladen) + categorie-filter voor gas
 let MODE="over", selId=null, map=null, mapReady=false, COMMENTS={}, MAATCATS=null, BOUWCATS=null, REGIOS=null, COLLAPSED={}, FAVS={}, REJECTS={}, SELFEAT=null;
 function ckey(p){return MODE+":"+(p[CFG[MODE].idprop]);}
 async function loadComments(){
@@ -369,7 +375,7 @@ async function toggleFav(){
   const bt=byId("fav-btn");if(bt){bt.classList.toggle("on",!was);bt.innerHTML=(!was?'★ Favoriet':'☆ Maak favoriet');}
   updateFavCount();apply();}
 function updateFavCount(){const n=Object.keys(FAVS).length;const b=byId("fav-tab");if(b)b.innerHTML=`⭐ Favorieten${n?(' ('+n+')'):''}`;}
-const MODE_LABEL={splits:'🏠 Splitsbaar',bouw:'🧱 Bouwvlak',maat:'🏥 Maatschappelijk'};
+const MODE_LABEL={splits:'🏠 Splitsbaar',bouw:'🧱 Bouwvlak',maat:'🏥 Maatschappelijk',gas:'⚠️ Bij gasleiding'};
 async function delFav(key){delete FAVS[key];
   lsSaveFavs();beSaveFav(key,null,true);
   updateFavCount();renderFavPanel();apply();}
@@ -874,8 +880,53 @@ const CFG={
        (p.woz_buurt_eur?`<div><span class="k">WOZ buurt</span> gem. € ${nl(p.woz_buurt_eur)}/woning${p.perc_koop_buurt!=null?(' · '+p.perc_koop_buurt+'% koop'):''}</div>`:'')+
        `<div class="hr"></div><div><span class="k">BAG pand</span> ${p.pand_id||'?'}</div><div><span class="k">plan</span> ${p.planid||'?'}</div>`;},
    csv:["adres","postcode","woonplaats","buurt","categorie","gebruiksdoel","opp_m2","footprint_m2","n_eenheden","bouwjaar","bestemming","bestemming_vlak_m2","prijs_per_m2_buurt","woz_buurt_eur","perc_koop_buurt","pand_id","planid"],
+ },
+ gas:{
+   title:"⚠️ Bij gasleiding",accent:"#e5231b",key:"gas",idprop:"gid",geom:"point",
+   sub:"Maatschappelijke (woon)locaties die <b>dicht op een hogedruk-buisleiding</b> (gas e.a. gevaarlijke stoffen) liggen — externe-veiligheidscheck. De paarse lijn is de leiding; de stip de locatie, <b>gekleurd naar afstand</b>. Bron leidingen: Register Externe Veiligheid (REV).",
+   circle:["match",["get","afstand_band"],"≤30","#c40b0b","≤50","#ff2d2d","≤100","#ff8c1a","≤250","#f5c518","#f5c518"],
+   fill:"#e5231b",line:"#7a0606",
+   legend:'<i style="background:#c40b0b"></i>≤30 m · <i style="background:#ff2d2d"></i>≤50 m · <i style="background:#ff8c1a"></i>≤100 m · <i style="background:#f5c518"></i>≤250 m &nbsp;—&nbsp; <b style="color:#8a6fe0">▬</b> buisleiding',
+   s1l:"locaties bij een leiding",s2l:"waarvan ≤ 50 m",
+   filters:`<label>Provincie: <select id="f-prov"></select></label>
+     <label>Max. afstand tot leiding: <span id="v-gmax">250</span> m</label><input type="range" id="f-gmax" min="20" max="250" step="10" value="250"/>
+     <label>Soort locatie — vink aan welke je wílt zien:</label>
+     <div class="catctl"><button type="button" id="gcat-all">alles</button><button type="button" id="gcat-none">niets</button><button type="button" id="gcat-wz">alleen woon/zorg</button></div>
+     <div id="f-gcatbox" class="catchips"></div>`,
+   sortkey:f=>-(f.properties.afstand_m||9999),
+   filter(f){const p=f.properties;
+     if((p.afstand_m||0)>+byId("f-gmax").value)return false;
+     if(GASCATS&&!GASCATS.has(p.categorie||'overig'))return false;
+     return true;},
+   stat1:fs=>fs.length,
+   stat2:fs=>fs.filter(f=>(f.properties.afstand_m||999)<=50).length,
+   item(p){const c=GASBANDCOL(p.afstand_band);
+     return `<b><span class="dotc" style="background:${c}"></span>${p.adres||p.categorie||'locatie'}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#3a0c0c;color:#ffb3b3">${p.afstand_m} m</span><div class="m">${p.categorie||''} · ${GASPRODNL(p.leiding_product)}${p.leiding_diameter?(' ⌀'+p.leiding_diameter+'mm'):''} · ${p.woonplaats||p.gemeente||''} ${p.buurt?('· '+p.buurt):''}</div>`;},
+   detail(p){const c=GASBANDCOL(p.afstand_band);
+     return `<h3>${p.adres||p.categorie||'Locatie bij leiding'}</h3>`+
+       `<div><span class="k">plaats</span> ${p.woonplaats||p.gemeente||''} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
+       `<div class="verdict" style="background:${c}22;border:1px solid ${c}88;color:${c}">⚠️ ${p.afstand_m} m van de buisleiding</div>`+
+       `<div><span class="k">soort</span> ${p.categorie||'?'}${p.gebruiksdoel?(' · '+p.gebruiksdoel):''}</div>`+
+       (p.opp_m2||p.footprint_m2?`<div><span class="k">oppervlak</span> ${p.opp_m2?(nl(p.opp_m2)+' m²'):(nl(p.footprint_m2)+' m² grondvlak')}${p.n_eenheden?(' · '+p.n_eenheden+' eenh'):''}${p.bouwjaar?(' · bj '+p.bouwjaar):''}</div>`:'')+
+       `<div class="hr"></div><div class="k" style="margin-bottom:2px">🛢 de leiding</div>`+
+       `<div><span class="k">product</span> ${GASPRODNL(p.leiding_product)}</div>`+
+       `<div><span class="k">exploitant</span> ${p.leiding_eigenaar||p.leiding_naam||'?'}</div>`+
+       (p.leiding_diameter?`<div><span class="k">diameter</span> ${p.leiding_diameter} mm</div>`:'')+
+       (p.leiding_werkdruk?`<div><span class="k">max. werkdruk</span> ${p.leiding_werkdruk} bar</div>`:'')+
+       `<div class="hr"></div><div><span class="k">BAG pand</span> ${p.pand_id||'—'}</div>`;},
+   csv:["adres","postcode","woonplaats","buurt","categorie","afstand_m","leiding_product","leiding_eigenaar","leiding_diameter","leiding_werkdruk","bouwjaar","pand_id"],
  }
 };
+function GASBANDCOL(b){return {"≤30":"#c40b0b","≤50":"#ff2d2d","≤100":"#ff8c1a","≤250":"#f5c518"}[b]||"#f5c518";}
+function GASPRODNL(p){return {naturalGas:"aardgas",methane:"methaan",hydrogen:"waterstof",propylene:"propeen",
+  kerosene:"kerosine",crude:"ruwe olie",liquidHydrocarbon:"vloeibare koolwaterstof",refineryProducts:"raffinaderijproduct",
+  chlorine:"chloor",oxygen:"zuurstof",nitrogen:"stikstof",carbonDioxide:"CO₂",gegevenInTransitie:"onbekend"}[p]||(p||"gevaarlijke stof");}
+function gasCatChips(){const feats=(DATA.gas&&DATA.gas.fc.features)||[];const n={};
+  feats.forEach(f=>{const c=f.properties.categorie||'overig';n[c]=(n[c]||0)+1;});
+  const cats=Object.keys(n).sort((a,b)=>{const ia=CAT_ORDER.indexOf(a),ib=CAT_ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  return cats.map(c=>`<label class="catchip"><input type="checkbox" class="gcatck" value="${c}" checked/> ${c} <b>${n[c]}</b></label>`).join('');}
+function refreshGasCats(){const box=byId("f-gcatbox");if(!box){GASCATS=null;return;}
+  GASCATS=new Set([...box.querySelectorAll('.gcatck:checked')].map(c=>c.value));}
 function byId(i){return document.getElementById(i);}
 const CAT_ORDER=["zorg + wonen","zorg (instelling)","wonen","onderwijs","bijeenkomst (kerk/buurthuis)","sport","logies","kantoor","winkel","industrie","cel","overig","geen verblijfsobject"];
 function catChips(){const feats=(DATA.maat&&DATA.maat.fc.features)||[];const n={};
@@ -955,17 +1006,33 @@ function renderOver(){
 /* ---------- kaart-modus ---------- */
 function bbox(geom){let a=[180,90,-180,-90];const w=c=>{if(typeof c[0]==="number"){a[0]=Math.min(a[0],c[0]);a[2]=Math.max(a[2],c[0]);a[1]=Math.min(a[1],c[1]);a[3]=Math.max(a[3],c[1]);}else c.forEach(w)};w(geom.coordinates);return[[a[0],a[1]],[a[2],a[3]]];}
 function fitAll(fc){if(!fc.features.length)return;let a=[180,90,-180,-90];fc.features.forEach(f=>{const b=bbox(f.geometry);a[0]=Math.min(a[0],b[0][0]);a[1]=Math.min(a[1],b[0][1]);a[2]=Math.max(a[2],b[1][0]);a[3]=Math.max(a[3],b[1][1]);});map.fitBounds([[a[0],a[1]],[a[2],a[3]]],{padding:20,animate:false});}
-function loadLayer(m){
+async function loadLayer(m){
   const cfg=CFG[m];
-  ["data-fill","data-line"].forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
-  if(map.getSource("data"))map.removeSource("data");
-  map.addSource("data",{type:"geojson",data:DATA[m].fc});
+  ["data-fill","data-line","data-circle","pipes-line"].forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
+  ["data","pipes"].forEach(id=>{if(map.getSource(id))map.removeSource(id);});
   const afg=e=>["case",["==",["get","__afg"],1],e[0],e[1]];  // afgekeurd -> rood, anders normale kleur
-  map.addLayer({id:"data-fill",type:"fill",source:"data",paint:{"fill-color":afg(["#e5231b",cfg.fill]),"fill-opacity":afg([0.9,0.78])}});
-  map.addLayer({id:"data-line",type:"line",source:"data",paint:{"line-color":afg(["#7a0606",cfg.line]),"line-width":afg([1.4,0.6]),"line-opacity":afg([0.95,0.5])}});
-  map.on("click","data-fill",(e)=>select(e.features[0].properties[cfg.idprop]));
-  map.on("mouseenter","data-fill",()=>map.getCanvas().style.cursor="pointer");
-  map.on("mouseleave","data-fill",()=>map.getCanvas().style.cursor="");
+  if(cfg.geom==="point"){
+    // 1) buisleidingen als paarse lijnen eronder (1x laden en bewaren)
+    if(!GASPIPES){byId("note").textContent="⏳ leidingen laden…";try{GASPIPES=await fetchGeo("gas-leidingen.geojson");}catch(e){GASPIPES={type:"FeatureCollection",features:[]};}}
+    map.addSource("pipes",{type:"geojson",data:GASPIPES});
+    map.addLayer({id:"pipes-line",type:"line",source:"pipes",paint:{"line-color":"#8a6fe0","line-width":["interpolate",["linear"],["zoom"],8,1,13,2.5,16,4],"line-opacity":0.8}});
+    // 2) locaties als stippen, gekleurd naar afstandsband (afgekeurd -> rood)
+    map.addSource("data",{type:"geojson",data:DATA[m].fc});
+    map.addLayer({id:"data-circle",type:"circle",source:"data",paint:{
+      "circle-color":afg(["#e5231b",cfg.circle]),
+      "circle-radius":["interpolate",["linear"],["zoom"],7,3,12,6,16,9],
+      "circle-stroke-color":"#10060a","circle-stroke-width":1,"circle-opacity":0.95}});
+    map.on("click","data-circle",(e)=>select(e.features[0].properties[cfg.idprop]));
+    map.on("mouseenter","data-circle",()=>map.getCanvas().style.cursor="pointer");
+    map.on("mouseleave","data-circle",()=>map.getCanvas().style.cursor="");
+  }else{
+    map.addSource("data",{type:"geojson",data:DATA[m].fc});
+    map.addLayer({id:"data-fill",type:"fill",source:"data",paint:{"fill-color":afg(["#e5231b",cfg.fill]),"fill-opacity":afg([0.9,0.78])}});
+    map.addLayer({id:"data-line",type:"line",source:"data",paint:{"line-color":afg(["#7a0606",cfg.line]),"line-width":afg([1.4,0.6]),"line-opacity":afg([0.95,0.5])}});
+    map.on("click","data-fill",(e)=>select(e.features[0].properties[cfg.idprop]));
+    map.on("mouseenter","data-fill",()=>map.getCanvas().style.cursor="pointer");
+    map.on("mouseleave","data-fill",()=>map.getCanvas().style.cursor="");
+  }
   fitAll(DATA[m].fc);
   apply();
 }
@@ -975,16 +1042,18 @@ function captureFilters(){if(MODE==="over")return;const box=byId("filters");if(!
   const vals={};
   box.querySelectorAll("input,select").forEach(el=>{if(!el.id||el.id==="f-prov")return;
     vals[el.id]=(el.type==="checkbox")?el.checked:el.value;});
-  const bb=byId("f-bcatbox"),cb=byId("f-catbox");
+  const bb=byId("f-bcatbox"),cb=byId("f-catbox"),gb=byId("f-gcatbox");
   FSTATE[MODE]={vals,
     bcatsOff:bb?[...bb.querySelectorAll('.bcatck')].filter(c=>!c.checked).map(c=>c.value):null,
     catsOff: cb?[...cb.querySelectorAll('.catck')].filter(c=>!c.checked).map(c=>c.value):null,
+    gcatsOff:gb?[...gb.querySelectorAll('.gcatck')].filter(c=>!c.checked).map(c=>c.value):null,
     regioOn:(REGIOS?[...REGIOS]:null)};}
 function restoreFilters(){if(MODE==="over")return;const st=FSTATE[MODE];if(!st)return;const box=byId("filters");if(!box)return;
   Object.entries(st.vals||{}).forEach(([id,v])=>{const el=byId(id);if(!el||id==="f-prov")return;
     if(el.type==="checkbox")el.checked=!!v;else{el.value=v;fmtRange(el);}});
   if(st.bcatsOff){const off=new Set(st.bcatsOff);const b=byId("f-bcatbox");if(b){b.querySelectorAll('.bcatck').forEach(c=>c.checked=!off.has(c.value));refreshBouwCats();}}
   if(st.catsOff){const off=new Set(st.catsOff);const b=byId("f-catbox");if(b){b.querySelectorAll('.catck').forEach(c=>c.checked=!off.has(c.value));refreshCats();}}
+  if(st.gcatsOff){const off=new Set(st.gcatsOff);const b=byId("f-gcatbox");if(b){b.querySelectorAll('.gcatck').forEach(c=>c.checked=!off.has(c.value));refreshGasCats();}}
   if(st.regioOn){const on=new Set(st.regioOn);const rbox=byId("f-rbox");
     if(rbox){const chips=[...rbox.querySelectorAll('.rck')];
       if(chips.some(c=>on.has(c.value))){chips.forEach(c=>c.checked=on.has(c.value));refreshRegios();}}}}
@@ -1048,13 +1117,13 @@ function aggSummary(mode,feats,area){
   if(mode==="maat")s.n_pand=feats.length;
   return s;}
 async function loadManifests(){
-  await Promise.all(["bouw","splits","maat"].map(async mode=>{
+  await Promise.all(["bouw","splits","maat","gas"].map(async mode=>{
     try{const d=await fetchGeo(MANFILE[mode]);MANIFESTS[mode]=d.gebieden||d.provincies||[];}
     catch(e){MANIFESTS[mode]=[];}
   }));
-  ["bouw","splits","maat"].forEach(mode=>{   // standaard op heel NL (alle gebieden) als er >1 gebied is
+  ["bouw","splits","maat","gas"].forEach(mode=>{   // standaard op heel NL (alle gebieden) als er >1 gebied is
     if(!CUR[mode]&&MANIFESTS[mode]&&MANIFESTS[mode].length>1)CUR[mode]="__ALL__";});
-  [["bouw","t-bouw"],["splits","t-splits"],["maat","t-maat"]].forEach(([mode,tab])=>{
+  [["bouw","t-bouw"],["splits","t-splits"],["maat","t-maat"],["gas","t-gas"]].forEach(([mode,tab])=>{
     if(((MANIFESTS[mode]&&MANIFESTS[mode].length)||BASE[mode])&&byId(tab))byId(tab).style.display="";
   });
   const ps=byId("f-prov");if(ps){ps.innerHTML=provOpts(MODE);ps.value=CUR[MODE]||"";}
@@ -1117,6 +1186,15 @@ function renderSidebar(){const cfg=CFG[MODE];
     if(byId("bcat-none"))byId("bcat-none").onclick=()=>setAllB(false);
     if(byId("bcat-wb"))byId("bcat-wb").onclick=()=>{bbox.querySelectorAll('.bcatck').forEach(c=>c.checked=(c.value==='Wonen'||c.value==='Bedrijven'));refreshBouwCats();apply();};
   } else {BOUWCATS=null;}
+  const gbox=byId("f-gcatbox");
+  if(gbox){gbox.innerHTML=gasCatChips();refreshGasCats();
+    gbox.querySelectorAll('.gcatck').forEach(ck=>ck.addEventListener("change",()=>{refreshGasCats();apply();}));
+    const setAllG=v=>{gbox.querySelectorAll('.gcatck').forEach(c=>c.checked=v);refreshGasCats();apply();};
+    if(byId("gcat-all"))byId("gcat-all").onclick=()=>setAllG(true);
+    if(byId("gcat-none"))byId("gcat-none").onclick=()=>setAllG(false);
+    const WZ=new Set(['zorg + wonen','zorg (instelling)','wonen','logies','bijeenkomst (kerk/buurthuis)']);
+    if(byId("gcat-wz"))byId("gcat-wz").onclick=()=>{gbox.querySelectorAll('.gcatck').forEach(c=>c.checked=WZ.has(c.value));refreshGasCats();apply();};
+  } else {GASCATS=null;}
   byId("filters").querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{fmtRange(inp);apply();}));
   byId("filters").querySelectorAll('input[type=checkbox]').forEach(inp=>inp.addEventListener("change",apply));
   byId("filters").querySelectorAll('select').forEach(sel=>{if(sel.id!=="f-prov")sel.addEventListener("change",apply);});
@@ -1160,7 +1238,7 @@ byId("s-save").onclick=async()=>{
 
 /* ---------- mode-switch ---------- */
 function setMode(m){
-  if(m==="splits"||m==="maat"||m==="bouw"){
+  if(m==="splits"||m==="maat"||m==="bouw"||m==="gas"){
     const want=CUR[m]||"";                                   // gewenste gebied (bv. __ALL__ = heel NL)
     const have=(DATA[m]&&DATA[m].fc)?(DATA[m].__slug||""):null; // geladen gebied ("" = ingebouwde basis)
     if(have!==want&&(BASE[m]||(MANIFESTS[m]&&MANIFESTS[m].length))){
@@ -1170,7 +1248,7 @@ function setMode(m){
     }
   }
   MODE=m;selId=null;
-  ["over","splits","bouw","maat"].forEach(k=>byId("t-"+k).classList.toggle("on",k===m));
+  ["over","splits","bouw","maat","gas"].forEach(k=>byId("t-"+k).classList.toggle("on",k===m));
   const over=byId("over");
   if(m==="over"){renderOver();over.classList.add("show");byId("note").textContent="";byId("detail").style.display="none";return;}
   over.classList.remove("show");
@@ -1183,6 +1261,9 @@ byId("t-over").onclick=()=>setMode("over");
 byId("t-splits").onclick=()=>setMode("splits");
 byId("t-bouw").onclick=()=>setMode("bouw");
 byId("t-maat").onclick=()=>setMode("maat");
+byId("t-gas").onclick=()=>setMode("gas");
+byId("side-toggle").onclick=()=>{const w=byId("main").classList.toggle("wide");
+  byId("side-toggle").textContent=w?"▶":"◀";setTimeout(()=>{if(map)map.resize();},180);};
 
 // ingebouwde basis-datasets vastleggen (worden de ""-optie in de gebied-dropdown)
 BASE.bouw=DATA.bouw||null; BASE.splits=DATA.splits||null; BASE.maat=DATA.maat||null;
@@ -1193,6 +1274,7 @@ loadComments().then(()=>{renderOver();if(MODE!=="over")apply();});
 if(!BASE.splits)byId("t-splits").style.display="none";
 if(!BASE.bouw)byId("t-bouw").style.display="none";
 if(!BASE.maat)byId("t-maat").style.display="none";
+byId("t-gas").style.display="none";   // pas tonen als het gas-manifest geladen is
 loadManifests();
 </script>
 </body>
