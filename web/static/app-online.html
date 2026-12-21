@@ -887,7 +887,7 @@ const CFG={
    sub:"Maatschappelijke (woon)locaties die <b>dicht op een hogedruk-buisleiding</b> (gas e.a. gevaarlijke stoffen) liggen — externe-veiligheidscheck. De paarse lijn is de leiding; de stip de locatie, <b>gekleurd naar afstand</b>. Bron leidingen: Register Externe Veiligheid (REV).",
    circle:["match",["get","afstand_band"],"≤30","#c40b0b","≤50","#ff2d2d","≤100","#ff8c1a","≤250","#f5c518","#f5c518"],
    fill:"#e5231b",line:"#7a0606",
-   legend:'<i style="background:#c40b0b"></i>≤30 m · <i style="background:#ff2d2d"></i>≤50 m · <i style="background:#ff8c1a"></i>≤100 m · <i style="background:#f5c518"></i>≤250 m &nbsp;—&nbsp; <b style="color:#8a6fe0">▬</b> buisleiding',
+   legend:'<i style="background:#c40b0b"></i>≤30 m · <i style="background:#ff2d2d"></i>≤50 m · <i style="background:#ff8c1a"></i>≤100 m · <i style="background:#f5c518"></i>≤250 m &nbsp;—&nbsp; <b style="color:#8a6fe0">▬</b> buisleiding &nbsp;·&nbsp; <i style="background:#f5c518;box-shadow:0 0 0 2px #ff5db0"></i>roze rand = wonen (mogelijk zorg)',
    s1l:"locaties bij een leiding",s2l:"waarvan ≤ 50 m",
    filters:`<label>Provincie: <select id="f-prov"></select></label>
      <label>Max. afstand tot leiding: <span id="v-gmax">250</span> m</label><input type="range" id="f-gmax" min="20" max="250" step="10" value="250"/>
@@ -901,13 +901,15 @@ const CFG={
      return true;},
    stat1:fs=>fs.length,
    stat2:fs=>fs.filter(f=>(f.properties.afstand_m||999)<=50).length,
-   item(p){const c=GASBANDCOL(p.afstand_band);
-     return `<b><span class="dotc" style="background:${c}"></span>${p.adres||p.categorie||'locatie'}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#3a0c0c;color:#ffb3b3">${p.afstand_m} m</span><div class="m">${p.categorie||''} · ${GASPRODNL(p.leiding_product)}${p.leiding_diameter?(' ⌀'+p.leiding_diameter+'mm'):''} · ${p.woonplaats||p.gemeente||''} ${p.buurt?('· '+p.buurt):''}</div>`;},
-   detail(p){const c=GASBANDCOL(p.afstand_band);
+   item(p){const c=GASBANDCOL(p.afstand_band);const wmg=p.categorie==='wonen';
+     const soort=wmg?`<b style="color:#ff8ac4">wonen · mogelijk zorg</b>`:(p.categorie||'');
+     return `<b><span class="dotc" style="background:${c};${wmg?'box-shadow:0 0 0 2px #ff5db0':''}"></span>${p.adres||p.categorie||'locatie'}${COMMENTS[ckey(p)]?' 💬':''}${isFav(p)?' ★':''}</b><span class="pill" style="background:#3a0c0c;color:#ffb3b3">${p.afstand_m} m</span><div class="m">${soort} · ${GASPRODNL(p.leiding_product)}${p.leiding_diameter?(' ⌀'+p.leiding_diameter+'mm'):''} · ${p.woonplaats||p.gemeente||''} ${p.buurt?('· '+p.buurt):''}</div>`;},
+   detail(p){const c=GASBANDCOL(p.afstand_band);const wmg=p.categorie==='wonen';
      return `<h3>${p.adres||p.categorie||'Locatie bij leiding'}</h3>`+
        `<div><span class="k">plaats</span> ${p.woonplaats||p.gemeente||''} ${p.postcode||''} ${p.buurt?('· '+p.buurt):''}</div>`+
        `<div class="verdict" style="background:${c}22;border:1px solid ${c}88;color:${c}">⚠️ ${p.afstand_m} m van de buisleiding</div>`+
-       `<div><span class="k">soort</span> ${p.categorie||'?'}${p.gebruiksdoel?(' · '+p.gebruiksdoel):''}</div>`+
+       `<div><span class="k">soort</span> ${wmg?'wonen · <b style="color:#ff8ac4">mogelijk zorg</b>':(p.categorie||'?')}${p.gebruiksdoel?(' · '+p.gebruiksdoel):''}</div>`+
+       (wmg?`<div class="m" style="margin:2px 0 6px;color:#ff8ac4">⚑ Woonfunctie op <b>maatschappelijke grond</b> vlak bij een leiding — vaak verborgen zorg/begeleid wonen. Juist kwetsbare bewoners dicht op een buisleiding; extra reden om te verifiëren.</div>`:'')+
        (p.opp_m2||p.footprint_m2?`<div><span class="k">oppervlak</span> ${p.opp_m2?(nl(p.opp_m2)+' m²'):(nl(p.footprint_m2)+' m² grondvlak')}${p.n_eenheden?(' · '+p.n_eenheden+' eenh'):''}${p.bouwjaar?(' · bj '+p.bouwjaar):''}</div>`:'')+
        `<div class="hr"></div><div class="k" style="margin-bottom:2px">🛢 de leiding</div>`+
        `<div><span class="k">product</span> ${GASPRODNL(p.leiding_product)}</div>`+
@@ -1027,7 +1029,8 @@ async function loadLayer(m){
     map.addLayer({id:"data-circle",type:"circle",source:"data",paint:{
       "circle-color":afg(["#e5231b",cfg.circle]),
       "circle-radius":["interpolate",["linear"],["zoom"],7,3,12,6,16,9],
-      "circle-stroke-color":"#10060a","circle-stroke-width":1,"circle-opacity":0.95}});
+      "circle-stroke-color":["case",["==",["get","categorie"],"wonen"],"#ff5db0","#10060a"],
+      "circle-stroke-width":["case",["==",["get","categorie"],"wonen"],2.6,1],"circle-opacity":0.95}});
     map.on("click","data-circle",(e)=>select(e.features[0].properties[cfg.idprop]));
     map.on("mouseenter","data-circle",()=>map.getCanvas().style.cursor="pointer");
     map.on("mouseleave","data-circle",()=>map.getCanvas().style.cursor="");
