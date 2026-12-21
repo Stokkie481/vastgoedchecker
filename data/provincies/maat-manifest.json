@@ -338,12 +338,12 @@
   {
    "slug": "maat-noord-holland",
    "naam": "Noord-Holland",
-   "n_pand": 13069,
+   "n_pand": 19484,
    "per_gemeente": {
     "Aalsmeer": 217,
     "Alkmaar": 580,
     "Amstelveen": 210,
-    "Amsterdam": 2240,
+    "Amsterdam": 8655,
     "Bergen (NH)": 121,
     "Beverwijk": 359,
     "Blaricum": 31,
@@ -386,19 +386,19 @@
     "Zandvoort": 64
    },
    "per_categorie": {
-    "geen verblijfsobject": 4889,
-    "wonen": 2965,
-    "bijeenkomst (kerk/buurthuis)": 1490,
-    "onderwijs": 1072,
-    "overig": 1024,
-    "zorg (instelling)": 403,
-    "kantoor": 388,
-    "industrie": 341,
-    "sport": 191,
-    "zorg + wonen": 129,
-    "winkel": 121,
-    "logies": 54,
-    "cel": 2
+    "bijeenkomst (kerk/buurthuis)": 5573,
+    "geen verblijfsobject": 5001,
+    "wonen": 3387,
+    "overig": 1759,
+    "onderwijs": 1370,
+    "zorg (instelling)": 733,
+    "sport": 509,
+    "kantoor": 428,
+    "industrie": 358,
+    "winkel": 159,
+    "zorg + wonen": 147,
+    "logies": 57,
+    "cel": 3
    }
   },
   {

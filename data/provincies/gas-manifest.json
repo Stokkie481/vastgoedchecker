@@ -171,26 +171,26 @@
   {
    "slug": "gas-noord-holland",
    "naam": "Noord Holland",
-   "n_dicht": 1301,
+   "n_dicht": 1888,
    "per_band": {
-    "≤250": 775,
-    "≤100": 355,
-    "≤50": 108,
-    "≤30": 63
+    "≤250": 1223,
+    "≤100": 437,
+    "≤50": 144,
+    "≤30": 84
    },
    "per_categorie": {
-    "onderwijs": 105,
-    "bijeenkomst (kerk/buurthuis)": 130,
-    "wonen": 307,
-    "industrie": 21,
-    "geen verblijfsobject": 489,
-    "kantoor": 32,
-    "overig": 112,
-    "zorg (instelling)": 54,
-    "sport": 29,
+    "onderwijs": 129,
+    "bijeenkomst (kerk/buurthuis)": 311,
+    "wonen": 487,
+    "industrie": 27,
+    "geen verblijfsobject": 495,
+    "kantoor": 38,
+    "overig": 220,
+    "zorg (instelling)": 70,
+    "sport": 88,
     "zorg + wonen": 13,
+    "logies": 4,
     "winkel": 5,
-    "logies": 3,
     "cel": 1
    }
   },
