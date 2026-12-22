@@ -3,167 +3,172 @@
   {
    "slug": "gas-drenthe",
    "naam": "Drenthe",
-   "n_dicht": 350,
+   "n_dicht": 780,
    "per_band": {
-    "≤100": 67,
-    "≤50": 31,
-    "≤250": 227,
-    "≤30": 25
+    "≤50": 72,
+    "≤250": 489,
+    "≤100": 156,
+    "≤30": 63
    },
    "per_categorie": {
+    "bijeenkomst (kerk/buurthuis)": 200,
+    "overig": 155,
     "industrie": 6,
-    "geen verblijfsobject": 189,
-    "overig": 23,
+    "wonen": 47,
+    "sport": 45,
+    "geen verblijfsobject": 207,
+    "zorg (instelling)": 78,
+    "onderwijs": 33,
     "kantoor": 5,
-    "zorg (instelling)": 26,
-    "onderwijs": 14,
-    "bijeenkomst (kerk/buurthuis)": 44,
-    "wonen": 38,
-    "sport": 2,
     "zorg + wonen": 2,
-    "winkel": 1
+    "winkel": 1,
+    "cel": 1
    }
   },
   {
    "slug": "gas-flevoland",
    "naam": "Flevoland",
-   "n_dicht": 37,
+   "n_dicht": 179,
    "per_band": {
-    "≤250": 27,
-    "≤100": 7,
-    "≤50": 3
+    "≤250": 122,
+    "≤30": 4,
+    "≤100": 41,
+    "≤50": 12
    },
    "per_categorie": {
-    "onderwijs": 5,
-    "wonen": 9,
-    "bijeenkomst (kerk/buurthuis)": 7,
-    "geen verblijfsobject": 11,
-    "overig": 3,
-    "kantoor": 1,
-    "zorg (instelling)": 1
+    "onderwijs": 9,
+    "overig": 53,
+    "bijeenkomst (kerk/buurthuis)": 40,
+    "sport": 15,
+    "kantoor": 4,
+    "wonen": 15,
+    "zorg (instelling)": 10,
+    "industrie": 10,
+    "geen verblijfsobject": 23
    }
   },
   {
    "slug": "gas-frysl-n",
    "naam": "Frysl N",
-   "n_dicht": 649,
+   "n_dicht": 1251,
    "per_band": {
-    "≤50": 27,
-    "≤250": 482,
-    "≤30": 25,
-    "≤100": 115
+    "≤100": 224,
+    "≤250": 880,
+    "≤50": 81,
+    "≤30": 66
    },
    "per_categorie": {
-    "bijeenkomst (kerk/buurthuis)": 72,
-    "geen verblijfsobject": 271,
-    "onderwijs": 36,
-    "overig": 91,
-    "wonen": 77,
-    "kantoor": 30,
-    "winkel": 3,
-    "industrie": 28,
-    "zorg (instelling)": 20,
-    "zorg + wonen": 11,
-    "sport": 7,
-    "logies": 3
+    "bijeenkomst (kerk/buurthuis)": 255,
+    "sport": 72,
+    "zorg (instelling)": 71,
+    "overig": 303,
+    "geen verblijfsobject": 311,
+    "onderwijs": 59,
+    "wonen": 96,
+    "kantoor": 31,
+    "zorg + wonen": 14,
+    "industrie": 30,
+    "winkel": 5,
+    "logies": 4
    }
   },
   {
    "slug": "gas-gelderland",
    "naam": "Gelderland",
-   "n_dicht": 1294,
+   "n_dicht": 2635,
    "per_band": {
-    "≤50": 95,
-    "≤30": 55,
-    "≤250": 934,
-    "≤100": 210
+    "≤50": 214,
+    "≤250": 1760,
+    "≤30": 146,
+    "≤100": 515
    },
    "per_categorie": {
-    "onderwijs": 73,
-    "bijeenkomst (kerk/buurthuis)": 111,
-    "zorg (instelling)": 42,
-    "overig": 144,
+    "onderwijs": 129,
+    "sport": 162,
+    "bijeenkomst (kerk/buurthuis)": 578,
+    "zorg (instelling)": 159,
+    "overig": 608,
     "industrie": 24,
-    "geen verblijfsobject": 618,
-    "wonen": 211,
-    "winkel": 9,
-    "kantoor": 27,
-    "sport": 15,
-    "zorg + wonen": 12,
+    "geen verblijfsobject": 666,
+    "wonen": 241,
+    "winkel": 16,
+    "kantoor": 30,
+    "zorg + wonen": 14,
     "logies": 8
    }
   },
   {
    "slug": "gas-groningen",
    "naam": "Groningen",
-   "n_dicht": 586,
+   "n_dicht": 1035,
    "per_band": {
-    "≤100": 142,
-    "≤250": 396,
-    "≤50": 28,
-    "≤30": 20
+    "≤100": 258,
+    "≤250": 664,
+    "≤50": 63,
+    "≤30": 50
    },
    "per_categorie": {
-    "onderwijs": 15,
-    "wonen": 188,
+    "onderwijs": 35,
+    "overig": 160,
+    "wonen": 199,
     "kantoor": 20,
-    "zorg (instelling)": 13,
-    "overig": 37,
-    "bijeenkomst (kerk/buurthuis)": 45,
-    "geen verblijfsobject": 251,
-    "sport": 2,
+    "bijeenkomst (kerk/buurthuis)": 204,
+    "zorg (instelling)": 59,
+    "sport": 32,
+    "geen verblijfsobject": 305,
     "cel": 1,
-    "industrie": 7,
+    "industrie": 13,
     "zorg + wonen": 7
    }
   },
   {
    "slug": "gas-limburg",
    "naam": "Limburg",
-   "n_dicht": 685,
+   "n_dicht": 1680,
    "per_band": {
-    "≤250": 445,
-    "≤100": 132,
-    "≤50": 63,
-    "≤30": 45
+    "≤250": 1092,
+    "≤30": 122,
+    "≤100": 315,
+    "≤50": 151
    },
    "per_categorie": {
-    "bijeenkomst (kerk/buurthuis)": 69,
-    "zorg (instelling)": 24,
-    "winkel": 5,
-    "geen verblijfsobject": 277,
-    "overig": 75,
-    "wonen": 137,
-    "zorg + wonen": 9,
-    "kantoor": 23,
-    "onderwijs": 37,
-    "industrie": 14,
-    "sport": 7,
+    "zorg (instelling)": 125,
+    "bijeenkomst (kerk/buurthuis)": 464,
+    "overig": 394,
+    "winkel": 9,
+    "geen verblijfsobject": 302,
+    "sport": 79,
+    "wonen": 173,
+    "onderwijs": 65,
+    "zorg + wonen": 15,
+    "kantoor": 26,
+    "industrie": 19,
+    "cel": 1,
     "logies": 8
    }
   },
   {
    "slug": "gas-noord-brabant",
    "naam": "Noord Brabant",
-   "n_dicht": 1239,
+   "n_dicht": 2879,
    "per_band": {
-    "≤250": 856,
-    "≤100": 192,
-    "≤50": 103,
-    "≤30": 88
+    "≤250": 1898,
+    "≤100": 524,
+    "≤50": 253,
+    "≤30": 204
    },
    "per_categorie": {
-    "zorg + wonen": 7,
-    "kantoor": 39,
-    "onderwijs": 62,
-    "wonen": 268,
-    "bijeenkomst (kerk/buurthuis)": 79,
-    "zorg (instelling)": 26,
-    "sport": 12,
-    "geen verblijfsobject": 565,
-    "overig": 102,
-    "winkel": 6,
-    "industrie": 59,
+    "overig": 695,
+    "zorg + wonen": 12,
+    "kantoor": 58,
+    "onderwijs": 116,
+    "bijeenkomst (kerk/buurthuis)": 642,
+    "wonen": 298,
+    "zorg (instelling)": 138,
+    "sport": 185,
+    "geen verblijfsobject": 631,
+    "winkel": 10,
+    "industrie": 80,
     "logies": 12,
     "cel": 2
    }
@@ -197,49 +202,49 @@
   {
    "slug": "gas-overijssel",
    "naam": "Overijssel",
-   "n_dicht": 656,
+   "n_dicht": 1228,
    "per_band": {
-    "≤250": 450,
-    "≤100": 124,
-    "≤30": 39,
-    "≤50": 43
+    "≤250": 782,
+    "≤50": 102,
+    "≤100": 256,
+    "≤30": 88
    },
    "per_categorie": {
-    "overig": 56,
-    "wonen": 96,
-    "onderwijs": 41,
-    "geen verblijfsobject": 319,
-    "kantoor": 13,
-    "bijeenkomst (kerk/buurthuis)": 84,
-    "zorg (instelling)": 28,
-    "sport": 4,
-    "industrie": 7,
+    "overig": 186,
+    "wonen": 106,
+    "onderwijs": 78,
+    "sport": 67,
+    "bijeenkomst (kerk/buurthuis)": 346,
+    "geen verblijfsobject": 341,
+    "kantoor": 16,
+    "zorg + wonen": 6,
+    "zorg (instelling)": 70,
+    "industrie": 9,
     "winkel": 1,
-    "logies": 2,
-    "zorg + wonen": 5
+    "logies": 2
    }
   },
   {
    "slug": "gas-utrecht",
    "naam": "Utrecht",
-   "n_dicht": 328,
+   "n_dicht": 771,
    "per_band": {
-    "≤250": 236,
-    "≤100": 63,
-    "≤30": 10,
-    "≤50": 19
+    "≤250": 528,
+    "≤50": 53,
+    "≤100": 149,
+    "≤30": 41
    },
    "per_categorie": {
-    "onderwijs": 10,
-    "bijeenkomst (kerk/buurthuis)": 28,
-    "overig": 37,
-    "zorg (instelling)": 13,
-    "wonen": 62,
-    "geen verblijfsobject": 155,
-    "sport": 4,
+    "sport": 49,
+    "onderwijs": 25,
+    "overig": 199,
+    "bijeenkomst (kerk/buurthuis)": 187,
+    "zorg (instelling)": 57,
+    "industrie": 5,
+    "wonen": 70,
+    "geen verblijfsobject": 162,
     "zorg + wonen": 3,
     "kantoor": 8,
-    "industrie": 2,
     "logies": 5,
     "winkel": 1
    }
@@ -247,47 +252,50 @@
   {
    "slug": "gas-zeeland",
    "naam": "Zeeland",
-   "n_dicht": 82,
+   "n_dicht": 246,
    "per_band": {
-    "≤250": 61,
-    "≤100": 9,
-    "≤50": 5,
-    "≤30": 7
+    "≤250": 171,
+    "≤100": 45,
+    "≤50": 17,
+    "≤30": 13
    },
    "per_categorie": {
-    "bijeenkomst (kerk/buurthuis)": 14,
-    "geen verblijfsobject": 36,
-    "overig": 8,
-    "wonen": 10,
+    "bijeenkomst (kerk/buurthuis)": 62,
+    "overig": 76,
+    "zorg (instelling)": 16,
+    "geen verblijfsobject": 50,
+    "onderwijs": 14,
+    "wonen": 13,
+    "sport": 11,
     "kantoor": 2,
-    "onderwijs": 10,
-    "sport": 2
+    "winkel": 1,
+    "industrie": 1
    }
   },
   {
    "slug": "gas-zuid-holland",
    "naam": "Zuid Holland",
-   "n_dicht": 2010,
+   "n_dicht": 3706,
    "per_band": {
-    "≤250": 1256,
-    "≤100": 486,
-    "≤50": 166,
-    "≤30": 102
+    "≤250": 2299,
+    "≤100": 884,
+    "≤50": 312,
+    "≤30": 211
    },
    "per_categorie": {
     "cel": 2,
-    "kantoor": 34,
-    "zorg (instelling)": 42,
-    "industrie": 57,
-    "wonen": 607,
-    "zorg + wonen": 14,
-    "bijeenkomst (kerk/buurthuis)": 180,
-    "onderwijs": 133,
-    "geen verblijfsobject": 775,
-    "overig": 140,
-    "sport": 18,
-    "winkel": 7,
-    "logies": 1
+    "kantoor": 45,
+    "zorg (instelling)": 183,
+    "sport": 190,
+    "overig": 636,
+    "winkel": 10,
+    "industrie": 41,
+    "bijeenkomst (kerk/buurthuis)": 992,
+    "wonen": 631,
+    "zorg + wonen": 21,
+    "onderwijs": 223,
+    "geen verblijfsobject": 730,
+    "logies": 2
    }
   }
  ],
